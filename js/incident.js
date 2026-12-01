@@ -469,7 +469,7 @@ App.incident = (function () {
 
       f.savedId = payload.id;
       f.isSaved = true;
-      App.saveCases();
+      App.syncCase(payload);
       App.updateTotalBadge();
       render();
     },
