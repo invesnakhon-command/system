@@ -28,9 +28,10 @@ App.incident = (function () {
     };
   }
 
-  const forms = {
+const forms = {
     '111': createEmptyForm('111'),
-    '231': createEmptyForm('231')
+    '231': createEmptyForm('231'),
+    'อนาจาร': createEmptyForm('อนาจาร')
   };
 
   function renderAddressFields(prefix, obj) {
@@ -57,10 +58,10 @@ App.incident = (function () {
     `;
   }
 
-  function buildLinePreview(folder) {
+function buildLinePreview(folder) {
     const f = forms[folder];
     const lines = [];
-    if (folder === '111') {
+    if (folder !== '231') {
       lines.push(`⛔ เหตุ : ${f.type || '-'}`);
     } else {
       lines.push(`⛔ เหตุทำร้ายร่างกาย : ${f.type || '-'}`);
@@ -72,7 +73,7 @@ App.incident = (function () {
     lines.push(`🧑 ผู้เสียหาย : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
     lines.push(`🏠 ที่อยู่ : ${App.formatAddress(f.victim.address)}`);
 
-    if (folder === '111') {
+    if (folder !== '231') {
       const validItems = f.items.map(s => s.trim()).filter(Boolean);
       lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
       if (validItems.length) validItems.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
@@ -100,43 +101,50 @@ App.incident = (function () {
     return lines.join('\n');
   }
 
-  function render() {
+function render() {
     const container = document.getElementById('tab-incident');
     const folder = App.state.activeFolder;
     const f = forms[folder];
-    const accent = folder === '111' ? 'accent-gold' : 'accent-red';
     const is111 = folder === '111';
+    const is231 = folder === '231';
+    const isAnajan = folder === 'อนาจาร';
+    const accent = is111 ? 'accent-gold' : is231 ? 'accent-red' : 'accent-green';
+    const folderBodyClass = is111 ? 'folder-body-111' : is231 ? 'folder-body-231' : 'folder-body-anajan';
 
     const quickTypes = is111
       ? ['ลักทรัพย์', 'ชิงทรัพย์', 'วิ่งราวทรัพย์', 'ปล้นทรัพย์', 'ทำให้เสียทรัพย์']
-      : ['ด้วยอาวุธมีด', 'ด้วยอาวุธปืน', 'ด้วยของแข็ง'];
+      : is231
+        ? ['ด้วยอาวุธมีด', 'ด้วยอาวุธปืน', 'ด้วยของแข็ง']
+        : ['กระทำอนาจาร', 'อนาจารในที่สาธารณะ', 'ลวนลาม', 'คุกคามทางเพศ'];
 
     container.innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- คอลัมน์ซ้าย: ฟอร์มบันทึก -->
         <div class="lg:col-span-7 min-w-0">
-          <!-- หัวแฟ้ม 111 / 231 -->
-          <div class="flex items-end gap-1.5 pl-1">
+          <!-- หัวแฟ้ม 111 / 231 / อนาจาร -->
+          <div class="flex items-end gap-1.5 pl-1 flex-wrap">
             <button onclick="App.incident.switchFolder('111')" class="folder-tab ${is111 ? 'active-111' : ''}">📁 เหตุ 111</button>
-            <button onclick="App.incident.switchFolder('231')" class="folder-tab ${!is111 ? 'active-231' : ''}">📁 เหตุ 231</button>
+            <button onclick="App.incident.switchFolder('231')" class="folder-tab ${is231 ? 'active-231' : ''}">📁 เหตุ 231</button>
+            <button onclick="App.incident.switchFolder('อนาจาร')" class="folder-tab ${isAnajan ? 'active-anajan' : ''}">📁 เหตุ อนาจาร</button>
           </div>
 
-          <div class="p-3 sm:p-4 app-surface ${is111 ? 'folder-body-111' : 'folder-body-231'} flex flex-col gap-3">
+          <div class="p-3 sm:p-4 app-surface ${folderBodyClass} flex flex-col gap-3">
             <!-- 1. ประเภทเหตุ -->
             <div class="tone-dark ${accent}">
-              <label class="block font-bold text-sm mb-2">⛔ ${is111 ? 'เหตุ' : 'เหตุทำร้ายร่างกาย'} <span class="text-red-400">*</span></label>
+              <label class="block font-bold text-sm mb-2">⛔ ${is231 ? 'เหตุทำร้ายร่างกาย' : 'เหตุ'} <span class="text-red-400">*</span></label>
               <input type="text" class="field-input mb-2" value="${App.escapeHtml(f.type)}"
-                placeholder="${is111 ? 'กรอกประเภทเหตุ หรือกดเลือกจากคำแนะนำ' : 'กรอกเหตุทำร้ายร่างกาย หรือกดเลือกคำแนะนำ'}"
+                placeholder="${is231 ? 'กรอกเหตุทำร้ายร่างกาย หรือกดเลือกคำแนะนำ' : 'กรอกประเภทเหตุ หรือกดเลือกจากคำแนะนำ'}"
                 oninput="App.incident.updateField('type', this.value)" />
               <div class="flex flex-wrap gap-1.5 items-center">
                 <span class="text-xs app-muted">คำแนะนำด่วน:</span>
                 ${quickTypes.map(t => `
                   <button type="button" onclick="App.incident.setType('${t}')"
-                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${f.type === t ? 'bg-amber-500 text-slate-950 border-amber-500' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15'}">${t}</button>
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${f.type === t
+                      ? (isAnajan ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-amber-500 text-slate-950 border-amber-500')
+                      : (isAnajan ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15')}">${t}</button>
                 `).join('')}
               </div>
             </div>
-
             <!-- 2. วันเวลาเกิดเหตุ & รับแจ้ง -->
             <div class="tone-light ${accent} space-y-3">
               <div>
@@ -205,8 +213,8 @@ App.incident = (function () {
               </div>
             </div>
 
-            ${is111 ? `
-              <!-- 6 (111). ทรัพย์สินที่สูญหาย -->
+          ${!is231 ? `
+              <!-- 6 (111 / อนาจาร). ทรัพย์สินที่สูญหาย -->
               <div class="tone-light ${accent} space-y-2">
                 <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
                 ${f.items.map((item, i) => `
@@ -326,8 +334,8 @@ App.incident = (function () {
         <div class="lg:col-span-5 min-w-0 lg:sticky lg:top-20">
           <div class="app-surface border app-border rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <div class="font-bold text-sm">💬 พรีวิวข้อความรายงาน LINE</div>
-              <span class="text-[11px] px-2 py-0.5 rounded-full ${is111 ? 'bg-amber-500/20 text-amber-400' : 'bg-red-500/20 text-red-400'}">แฟ้มเหตุ ${folder}</span>
+            <div class="font-bold text-sm">💬 พรีวิวข้อความรายงาน LINE</div>
+              <span class="text-[11px] px-2 py-0.5 rounded-full ${is111 ? 'bg-amber-500/20 text-amber-400' : is231 ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">แฟ้มเหตุ ${folder}</span>
             </div>
             <div id="line-preview-text" class="preview-box rounded-xl p-3 min-h-[220px]">${App.escapeHtml(buildLinePreview(folder))}</div>
 
