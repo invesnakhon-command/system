@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
   App.loadData();
   App.applyTheme(App.state.theme);
   App.switchTab('incident');
+  App.syncFromSheet(true);
 
   // ปิด Modal เมื่อคลิกพื้นหลัง
   document.getElementById('app-modal').addEventListener('click', e => {
