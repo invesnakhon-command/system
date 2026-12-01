@@ -257,8 +257,9 @@ App.registry = (function () {
         `⛔ ${c.folder !== '231' ? 'เหตุ' : 'เหตุทำร้ายร่างกาย'} : ${c.type || '-'}`,
         `⏰ เหตุเกิด : ${App.formatThaiDate(c.incidentDate, true)}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''}`,
         `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`,
-        `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
-        `👮 พงส. : ${c.investigator || '-'} | เวรสืบสวน : ${c.detective || '-'}`,
+    `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
+        `👮 พงส. : ${c.investigator || '-'}`,
+        `🕵️ เวรสืบสวน : ${c.detective || '-'}`,
         `🧑 ผู้เสียหาย : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${c.victim?.phone ? ` โทร ${c.victim.phone}` : ''}`,
         `🏠 ที่อยู่ : ${App.formatAddress(c.victim?.address)}`
       ];
