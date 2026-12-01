@@ -167,7 +167,7 @@ App.dashboard = (function () {
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: textColor } } } }
     }));
 
-  // 2. ช่วงเวลา 4 เวร
+// 2. ช่วงเวลา 4 เวร
     const slots = [0, 0, 0, 0];
     data.forEach(c => {
       if (!c.incidentTime || !c.incidentTime.includes(':')) return;
@@ -178,7 +178,23 @@ App.dashboard = (function () {
       else if (h < 18) slots[2]++;
       else slots[3]++;
     });
-  charts.push(new Chart(document.getElementById('chart-tambon'), {
+    charts.push(new Chart(document.getElementById('chart-shift'), {
+      type: 'bar',
+      data: {
+        labels: ['ดึก (00-06)', 'เช้า (06-12)', 'บ่าย (12-18)', 'ค่ำ (18-24)'],
+        datasets: [{ label: 'จำนวนคดี', data: slots, backgroundColor: '#3b82f6', borderRadius: 6 }]
+      },
+      options: commonOpts
+    }));
+
+    // 3. พื้นที่เสี่ยงรายตำบล
+    const tambons = {};
+    data.forEach(c => {
+      const t = c.location?.tambon || 'ไม่ระบุ';
+      tambons[t] = (tambons[t] || 0) + 1;
+    });
+    const sortedT = Object.entries(tambons).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    charts.push(new Chart(document.getElementById('chart-tambon'), {
       type: 'bar',
       data: {
         labels: sortedT.map(x => 'ต.' + x[0]),
@@ -193,22 +209,6 @@ App.dashboard = (function () {
         }
       }
     }));
-    // 3. พื้นที่เสี่ยงรายตำบล
-    const tambons = {};
-    data.forEach(c => {
-      const t = c.location?.tambon || 'ไม่ระบุ';
-      tambons[t] = (tambons[t] || 0) + 1;
-    });
-    const sortedT = Object.entries(tambons).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    charts.push(new Chart(document.getElementById('chart-tambon'), {
-      type: 'bar',
-      data: {
-        labels: sortedT.map(x => 'ต.' + x[0]),
-        datasets: [{ label: 'จำนวนคดี', data: sortedT.map(x => x[1]), backgroundColor: '#f59e0b', borderRadius: 6 }]
-      },
-      options: { ...commonOpts, indexAxis: 'y' }
-    }));
-
   // 4. สถานะ 111 vs 231 vs อนาจาร
     const statuses = ['อยู่ระหว่างสืบสวน', 'จับกุมแล้ว', 'ปิดคดี'];
     const c111 = statuses.map(s => data.filter(c => c.folder === '111' && c.status === s).length);
