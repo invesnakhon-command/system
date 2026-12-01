@@ -232,7 +232,7 @@ App.registry = (function () {
       const c = App.state.cases.find(x => x.id === id);
       if (c) {
         c.status = status;
-        App.saveCases();
+        App.syncCase(c);
         render();
         App.showToast(`เปลี่ยนสถานะเป็น "${status}" แล้ว`);
       }
@@ -264,7 +264,7 @@ App.registry = (function () {
         return;
       }
       App.state.cases = App.state.cases.filter(x => x.id !== id);
-      App.saveCases();
+      App.removeCaseFromSheet(id);
       App.updateTotalBadge();
       App.closeModal();
       render();
