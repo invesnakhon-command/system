@@ -104,10 +104,14 @@ function buildLinePreview(folder) {
       lines.push(`🗣️ พยาน : ${validWit.length ? validWit.map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ') : '-'}`);
     }
 
-    lines.push(`📹 กล้องวงจรปิด : ${f.cctv}${f.cctvNote ? ` (${f.cctvNote})` : ''}`);
+const cctvLabel = f.cctv === 'มีกล้อง'
+      ? 'มีกล้องวงจรปิด'
+      : f.cctv === 'ไม่มีกล้อง'
+        ? 'ไม่มีกล้องวงจรปิด'
+        : (f.cctv || '-');
+    lines.push(`📹 กล้องวงจรปิด : ${cctvLabel}${f.cctvNote ? ` (${f.cctvNote})` : ''}`);
     return lines.join('\n');
   }
-
 function render() {
     const container = document.getElementById('tab-incident');
     const folder = App.state.activeFolder;
