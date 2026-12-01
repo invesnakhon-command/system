@@ -193,9 +193,11 @@ App.registry = (function () {
           <div><b>🕵️ เวรสืบสวน:</b> ${App.escapeHtml(c.detective || '-')}</div>
           <div class="sm:col-span-2"><b>🧑 ผู้เสียหาย:</b> ${App.escapeHtml(c.victim?.name || '-')} ${c.victim?.phone ? `(โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
           <div class="sm:col-span-2"><b>🏠 ที่อยู่:</b> ${App.escapeHtml(App.formatAddress(c.victim?.address))}</div>
-       ${c.folder !== '231'
+    ${c.folder === '111'
             ? `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>`
-            : `<div class="sm:col-span-2"><b>🩹 บาดเจ็บ:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
+            : c.folder === 'อนาจาร'
+              ? `<div class="sm:col-span-2"><b>🩹 ได้รับบาดเจ็บ/เสียหาย:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`
+              : `<div class="sm:col-span-2"><b>🩹 บาดเจ็บ:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
           <div class="sm:col-span-2"><b>🚷 พฤติการณ์:</b> ${App.escapeHtml(c.details || '-')}</div>
           <div class="sm:col-span-2"><b>📹 กล้อง CCTV:</b> ${App.escapeHtml(c.cctv)} ${c.cctvNote ? `(${App.escapeHtml(c.cctvNote)})` : ''}</div>
         </div>
@@ -260,8 +262,12 @@ App.registry = (function () {
         `🧑 ผู้เสียหาย : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${c.victim?.phone ? ` โทร ${c.victim.phone}` : ''}`,
         `🏠 ที่อยู่ : ${App.formatAddress(c.victim?.address)}`
       ];
-      if (c.folder !== '231') {
-        lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
+     if (c.folder !== '231') {
+        if (c.folder === 'อนาจาร') {
+          lines.push(`🩹 ได้รับบาดเจ็บ/เสียหาย : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
+        } else {
+          lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
+        }
         lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
         const sus = (c.suspects || []).map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` (${s.age} ปี)` : ''}`).join(', ');
         lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${sus || 'ไม่ทราบตัวผู้ก่อเหตุ'}`);
