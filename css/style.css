@@ -559,3 +559,70 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   border-color: #d97706;
   box-shadow: 0 0 0 1px #d97706;
 }
+/* ===== Modern Mobile Bottom Navigation ===== */
+#mobile-nav {
+  background: rgba(15, 23, 42, 0.86) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(148, 163, 184, 0.18) !important;
+  box-shadow: 0 -8px 24px -8px rgba(0, 0, 0, 0.55);
+  padding-top: 0.4rem;
+  padding-bottom: calc(0.45rem + env(safe-area-inset-bottom));
+}
+
+.nav-btn-mobile {
+  position: relative;
+  border-radius: 0.875rem;
+  padding: 0.35rem 0.25rem;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.nav-btn-mobile .icon-3d {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+}
+
+/* สถานะเมื่อกดเลือกช่องนั้น: กรอบเรืองแสง + ขีดไฟด้านบน + ขยายไอคอนใหญ่ขึ้น */
+.nav-btn-mobile.active {
+  background: rgba(245, 158, 11, 0.12);
+  color: #f59e0b !important;
+  font-weight: 700;
+}
+
+.nav-btn-mobile.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+}
+
+.nav-btn-mobile.active .icon-3d {
+  transform: translateY(-4px) scale(1.25);
+  filter: drop-shadow(0 6px 8px rgba(245, 158, 11, 0.35));
+}
+
+/* รองรับธีมสว่าง */
+[data-theme="light"] #mobile-nav {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-top: 1px solid #cbd5e1 !important;
+  box-shadow: 0 -6px 20px -6px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .nav-btn-mobile.active {
+  background: rgba(217, 119, 6, 0.1);
+  color: #b45309 !important;
+}
+
+[data-theme="light"] .nav-btn-mobile.active::before {
+  background: linear-gradient(90deg, #d97706, #f59e0b);
+  box-shadow: none;
+}
+
+[data-theme="light"] .nav-btn-mobile.active .icon-3d {
+  filter: drop-shadow(0 5px 6px rgba(180, 83, 9, 0.28));
+}
