@@ -269,3 +269,68 @@ App.saveSuspects = function () {
     App.showToast('บันทึกประวัติผู้ต้องหาไม่สำเร็จ (พื้นที่เต็ม)', 'error');
   }
 };
+// วาง Web App URL ที่ได้จากการ Deploy Apps Script
+App.API_URL = 'https://script.google.com/macros/u/1/s/AKfycbyeNUhGvIVbgEcxUSl3z4WZYw75i6fq-oSOZEwK3PGU2k1lC9I39qR9pXnfnVC-Ffj9/exec';
+
+// ส่งข้อมูลไป Google Sheet (ใช้ text/plain เพื่อเลี่ยง CORS Preflight)
+App.apiPost = async function (payload) {
+  if (!App.API_URL || App.API_URL.includes('วาง_ID_ของคุณที่นี่')) return;
+  try {
+    const res = await fetch(App.API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Sync failed');
+  } catch (err) {
+    console.error(err);
+    App.showToast('บันทึกในเครื่องแล้ว แต่ซิงค์ Google Sheet ไม่สำเร็จ', 'error');
+  }
+};
+
+// โหลดข้อมูลล่าสุดจาก Google Sheet ตอนเปิดเว็บ
+App.syncFromSheet = async function (silent = false) {
+  if (!App.API_URL || App.API_URL.includes('วาง_ID_ของคุณที่นี่')) return;
+  try {
+    const res = await fetch(App.API_URL);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error);
+
+    if (Array.isArray(json.cases) && json.cases.length > 0) {
+      App.state.cases = json.cases;
+      App.saveCases();
+    }
+    if (Array.isArray(json.suspects) && json.suspects.length > 0) {
+      App.state.suspects = json.suspects;
+      App.saveSuspects();
+    }
+
+    App.updateTotalBadge();
+    App.switchTab(App.state.activeTab);
+    if (!silent) App.showToast('ซิงค์ข้อมูลจาก Google Sheet ล่าสุดแล้ว');
+  } catch (err) {
+    console.error(err);
+    if (!silent) App.showToast('ไม่สามารถดึงข้อมูลจาก Google Sheet ได้', 'error');
+  }
+};
+
+App.syncCase = function (caseObj) {
+  App.saveCases();
+  return App.apiPost({ action: 'upsertCase', data: caseObj });
+};
+
+App.removeCaseFromSheet = function (id) {
+  App.saveCases();
+  return App.apiPost({ action: 'deleteCase', id });
+};
+
+App.syncSuspect = function (suspectObj) {
+  App.saveSuspects();
+  return App.apiPost({ action: 'upsertSuspect', data: suspectObj });
+};
+
+App.removeSuspectFromSheet = function (id) {
+  App.saveSuspects();
+  return App.apiPost({ action: 'deleteSuspect', id });
+};
