@@ -227,24 +227,32 @@ function render() {
             </div>
 
          ${!is231 ? `
-              <!-- 6 (111 / อนาจาร). ทรัพย์สินที่สูญหาย หรือ ได้รับบาดเจ็บ/เสียหาย -->
+             <!-- 6 (111 / อนาจาร). ทรัพย์สินที่สูญหาย หรือ ได้รับบาดเจ็บ/เสียหาย -->
               ${isAnajan ? `
                 <div class="tone-light ${accent} space-y-2">
-                  <div class="font-bold text-sm">🩹 ได้รับบาดเจ็บ/เสียหาย</div>
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="font-bold text-sm">🩹 ได้รับบาดเจ็บ/เสียหาย</div>
+                    <button type="button" onclick="App.incident.addRow('injuries')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
+                  </div>
                   ${f.injuries.map((inj, i) => `
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="text-xs font-bold text-emerald-400 w-5 shrink-0">${i + 1}.</span>
                       <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(inj)}" placeholder="รายการบาดเจ็บ/เสียหายที่ ${i + 1}..." oninput="App.incident.updateArray('injuries', ${i}, this.value)" />
+                      ${f.injuries.length > 1 ? `<button type="button" onclick="App.incident.removeRow('injuries', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
                     </div>
                   `).join('')}
                 </div>
               ` : `
                 <div class="tone-light ${accent} space-y-2">
-                  <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
+                    <button type="button" onclick="App.incident.addRow('items')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
+                  </div>
                   ${f.items.map((item, i) => `
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="text-xs font-bold text-amber-400 w-5 shrink-0">${i + 1}.</span>
                       <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ ${i + 1}..." oninput="App.incident.updateArray('items', ${i}, this.value)" />
+                      ${f.items.length > 1 ? `<button type="button" onclick="App.incident.removeRow('items', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
                     </div>
                   `).join('')}
                 </div>
@@ -284,13 +292,17 @@ function render() {
                 <input type="text" class="field-input" value="${App.escapeHtml(f.cctvNote)}" placeholder="รายละเอียดเพิ่มเติมเกี่ยวกับกล้อง..." oninput="App.incident.updateField('cctvNote', this.value)" />
               </div>
             ` : `
-              <!-- 6 (231). บาดเจ็บ -->
+           <!-- 6 (231). บาดเจ็บ -->
               <div class="tone-light ${accent} space-y-2">
-                <div class="font-bold text-sm">🩹 ได้รับบาดเจ็บ บริเวณ</div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold text-sm">🩹 ได้รับบาดเจ็บ บริเวณ</div>
+                  <button type="button" onclick="App.incident.addRow('injuries')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
+                </div>
                 ${f.injuries.map((inj, i) => `
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="text-xs font-bold text-red-400 w-5 shrink-0">${i + 1}.</span>
                     <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(inj)}" placeholder="บริเวณที่บาดเจ็บ ${i + 1}..." oninput="App.incident.updateArray('injuries', ${i}, this.value)" />
+                    ${f.injuries.length > 1 ? `<button type="button" onclick="App.incident.removeRow('injuries', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -439,10 +451,12 @@ function render() {
       forms[App.state.activeFolder][arrKey][idx][field] = val;
       refreshPreviewOnly();
     },
-   addRow(arrKey) {
+  addRow(arrKey) {
       const f = forms[App.state.activeFolder];
       if (arrKey === 'suspects') f.suspects.push({ name: '', age: '', weapon: '', vehicle: '' });
       if (arrKey === 'witnesses') f.witnesses.push({ name: '', age: '', contact: '' });
+      if (arrKey === 'items') f.items.push('');
+      if (arrKey === 'injuries') f.injuries.push('');
       f.isSaved = false;
       render();
     },
