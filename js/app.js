@@ -75,8 +75,13 @@ document.addEventListener('DOMContentLoaded', () => {
   App.switchTab('incident');
   App.syncFromSheet(true);
 
-  // ปิด Modal เมื่อคลิกพื้นหลัง
+// ปิด Modal เมื่อคลิกพื้นหลัง
   document.getElementById('app-modal').addEventListener('click', e => {
     if (e.target.id === 'app-modal') App.closeModal();
   });
+
+  // ลงทะเบียน Service Worker เพื่อรองรับการติดตั้งเป็น Web App (PWA)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 });
