@@ -51,10 +51,12 @@ App.dashboard = (function () {
         <div class="tone-dark accent-blue flex flex-wrap gap-2 items-center justify-between">
           <div class="font-bold text-sm">📊 ตัวกรองสถิติแบบเรียลไทม์</div>
           <div class="flex gap-2">
-            <select class="field-input !w-auto text-xs" onchange="App.dashboard.setFilter('folder', this.value)">
+           <select class="field-input !w-auto text-xs" onchange="App.dashboard.setFilter('folder', this.value)">
               <option value="all" ${filters.folder === 'all' ? 'selected' : ''}>ทุกแฟ้มคดี</option>
               <option value="111" ${filters.folder === '111' ? 'selected' : ''}>เหตุ 111</option>
               <option value="231" ${filters.folder === '231' ? 'selected' : ''}>เหตุ 231</option>
+              <option value="อนาจาร" ${filters.folder === 'อนาจาร' ? 'selected' : ''}>เหตุ อนาจาร</option>
+            </select>
             </select>
             <select class="field-input !w-auto text-xs" onchange="App.dashboard.setFilter('status', this.value)">
               <option value="all" ${filters.status === 'all' ? 'selected' : ''}>ทุกสถานะ</option>
@@ -207,17 +209,19 @@ App.dashboard = (function () {
       options: { ...commonOpts, indexAxis: 'y' }
     }));
 
-    // 4. สถานะ 111 vs 231
+  // 4. สถานะ 111 vs 231 vs อนาจาร
     const statuses = ['อยู่ระหว่างสืบสวน', 'จับกุมแล้ว', 'ปิดคดี'];
     const c111 = statuses.map(s => data.filter(c => c.folder === '111' && c.status === s).length);
     const c231 = statuses.map(s => data.filter(c => c.folder === '231' && c.status === s).length);
+    const cAnajan = statuses.map(s => data.filter(c => c.folder === 'อนาจาร' && c.status === s).length);
     charts.push(new Chart(document.getElementById('chart-status'), {
       type: 'bar',
       data: {
         labels: statuses,
         datasets: [
           { label: 'เหตุ 111', data: c111, backgroundColor: '#f59e0b', borderRadius: 6 },
-          { label: 'เหตุ 231', data: c231, backgroundColor: '#ef4444', borderRadius: 6 }
+          { label: 'เหตุ 231', data: c231, backgroundColor: '#ef4444', borderRadius: 6 },
+          { label: 'เหตุ อนาจาร', data: cAnajan, backgroundColor: '#10b981', borderRadius: 6 }
         ]
       },
       options: commonOpts
