@@ -40,9 +40,9 @@ App.getShiftForDate = function (year, monthIdx, day) {
 App.getShiftFromIso = function (isoDate) {
   if (!isoDate) return 1;
   const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return 1;
   return App.getShiftForDate(y, m - 1, d);
 };
-
 App.formatThaiDate = function (isoDate, short = false) {
   if (!isoDate) return '-';
   const [y, m, d] = isoDate.split('-').map(Number);
@@ -82,7 +82,8 @@ App.escapeHtml = function (str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 };
 
 App.showToast = function (msg, type = 'success') {
