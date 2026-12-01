@@ -281,7 +281,12 @@ App.registry = (function () {
         const wit = (c.witnesses || []).map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ');
         lines.push(`🗣️ พยาน : ${wit || '-'}`);
       }
-      lines.push(`📹 กล้องวงจรปิด : ${c.cctv}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
+ const cctvLabel = c.cctv === 'มีกล้อง'
+        ? 'มีกล้องวงจรปิด'
+        : c.cctv === 'ไม่มีกล้อง'
+          ? 'ไม่มีกล้องวงจรปิด'
+          : (c.cctv || '-');
+      lines.push(`📹 กล้องวงจรปิด : ${cctvLabel}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
 
       navigator.clipboard.writeText(lines.join('\n'))
         .then(() => App.showToast('คัดลอกรายงาน LINE แล้ว'))
