@@ -54,9 +54,8 @@ App.dashboard = (function () {
            <select class="field-input !w-auto text-xs" onchange="App.dashboard.setFilter('folder', this.value)">
               <option value="all" ${filters.folder === 'all' ? 'selected' : ''}>ทุกแฟ้มคดี</option>
               <option value="111" ${filters.folder === '111' ? 'selected' : ''}>เหตุ 111</option>
-              <option value="231" ${filters.folder === '231' ? 'selected' : ''}>เหตุ 231</option>
+             <option value="231" ${filters.folder === '231' ? 'selected' : ''}>เหตุ 231</option>
               <option value="อนาจาร" ${filters.folder === 'อนาจาร' ? 'selected' : ''}>เหตุ อนาจาร</option>
-            </select>
             </select>
             <select class="field-input !w-auto text-xs" onchange="App.dashboard.setFilter('status', this.value)">
               <option value="all" ${filters.status === 'all' ? 'selected' : ''}>ทุกสถานะ</option>
