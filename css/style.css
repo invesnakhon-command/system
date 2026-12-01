@@ -578,6 +578,8 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 .nav-btn-mobile {
   position: relative;
   border-radius: 1.125rem;
+  border: none !important;
+  box-shadow: none !important;
   padding: 0.6rem 0.25rem 0.5rem !important;
   gap: 0.3rem;
   opacity: 0.85;
@@ -600,25 +602,21 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease !important;
 }
 
-/* สีพื้นหลังแต่ละช่อง (ตอนปกติ - แยกคนละสีแบบนุ่มนวล) */
+/* สีพื้นหลังแต่ละช่อง (ตอนปกติ - ไม่มีกรอบ) */
 .nav-btn-mobile[data-tab="incident"] {
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.18);
+  background: rgba(245, 158, 11, 0.1);
 }
 .nav-btn-mobile[data-tab="registry"] {
-  background: rgba(59, 130, 246, 0.08);
-  border: 1px solid rgba(59, 130, 246, 0.18);
+  background: rgba(59, 130, 246, 0.1);
 }
 .nav-btn-mobile[data-tab="dashboard"] {
-  background: rgba(16, 185, 129, 0.08);
-  border: 1px solid rgba(16, 185, 129, 0.18);
+  background: rgba(16, 185, 129, 0.1);
 }
 .nav-btn-mobile[data-tab="suspects"] {
-  background: rgba(168, 85, 247, 0.08);
-  border: 1px solid rgba(168, 85, 247, 0.18);
+  background: rgba(168, 85, 247, 0.1);
 }
 
-/* ช่องที่ถูกเลือก: ขยายไอคอนชัดแต่อยู่ในกรอบ (ไม่ลอยทะลุ) */
+/* ช่องที่ถูกเลือก: ขยายไอคอนชัดอยู่ในกรอบ */
 .nav-btn-mobile.active {
   opacity: 1;
   font-weight: 800;
@@ -629,29 +627,25 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   transform: translateY(0px) scale(1.32) !important;
 }
 
-/* สีพื้นหลังและกรอบเมื่อกดเลือก (ธีมมืด) */
+/* สีพื้นหลังเมื่อกดเลือก (ธีมมืด - ไม่มีกรอบ) */
 .nav-btn-mobile[data-tab="incident"].active {
   background: linear-gradient(180deg, rgba(245, 158, 11, 0.32) 0%, rgba(245, 158, 11, 0.14) 100%) !important;
   color: #fbbf24 !important;
-  border-color: rgba(245, 158, 11, 0.6) !important;
 }
 
 .nav-btn-mobile[data-tab="registry"].active {
   background: linear-gradient(180deg, rgba(59, 130, 246, 0.32) 0%, rgba(59, 130, 246, 0.14) 100%) !important;
   color: #60a5fa !important;
-  border-color: rgba(59, 130, 246, 0.6) !important;
 }
 
 .nav-btn-mobile[data-tab="dashboard"].active {
   background: linear-gradient(180deg, rgba(16, 185, 129, 0.32) 0%, rgba(16, 185, 129, 0.14) 100%) !important;
   color: #34d399 !important;
-  border-color: rgba(16, 185, 129, 0.6) !important;
 }
 
 .nav-btn-mobile[data-tab="suspects"].active {
   background: linear-gradient(180deg, rgba(168, 85, 247, 0.32) 0%, rgba(168, 85, 247, 0.14) 100%) !important;
   color: #c084fc !important;
-  border-color: rgba(168, 85, 247, 0.6) !important;
 }
 
 @media (max-width: 1023px) {
@@ -674,23 +668,19 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 [data-theme="light"] .nav-btn-mobile[data-tab="incident"].active {
   background: linear-gradient(180deg, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0.1) 100%) !important;
   color: #b45309 !important;
-  border-color: rgba(217, 119, 6, 0.5) !important;
 }
 
 [data-theme="light"] .nav-btn-mobile[data-tab="registry"].active {
   background: linear-gradient(180deg, rgba(59, 130, 246, 0.24) 0%, rgba(59, 130, 246, 0.09) 100%) !important;
   color: #1d4ed8 !important;
-  border-color: rgba(37, 99, 235, 0.5) !important;
 }
 
 [data-theme="light"] .nav-btn-mobile[data-tab="dashboard"].active {
   background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.09) 100%) !important;
   color: #047857 !important;
-  border-color: rgba(5, 150, 105, 0.5) !important;
 }
 
 [data-theme="light"] .nav-btn-mobile[data-tab="suspects"].active {
   background: linear-gradient(180deg, rgba(168, 85, 247, 0.24) 0%, rgba(168, 85, 247, 0.09) 100%) !important;
   color: #7e22ce !important;
-  border-color: rgba(147, 51, 234, 0.5) !important;
 }
