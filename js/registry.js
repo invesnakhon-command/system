@@ -268,15 +268,23 @@ App.registry = (function () {
         } else {
           lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
         }
-        lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
-        const sus = (c.suspects || []).map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` (${s.age} ปี)` : ''}`).join(', ');
-        lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${sus || 'ไม่ทราบตัวผู้ก่อเหตุ'}`);
+     lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
+        const validSus = (c.suspects || []).filter(s => (s.name || '').trim() || (s.age || '').trim() || (s.vehicle || '').trim());
+        if (validSus.length) {
+          const sus = validSus.map(s => `${(s.name || '').trim() || 'ไม่ทราบชื่อ'}${(s.age || '').trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`).join(', ');
+          lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${sus}`);
+        }
       } else {
         lines.push(`🩹 ได้รับบาดเจ็บ บริเวณ : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
-        const sus = c.unknownSuspect
-          ? 'ไม่รู้ตัวผู้ก่อเหตุ'
-          : ((c.suspects || []).map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` อายุ ${s.age} ปี` : ''}${s.weapon ? ` อาวุธ: ${s.weapon}` : ''}`).join(' / ') || '-');
-        lines.push(`👤 ผู้ก่อเหตุ : ${sus}`);
+        if (c.unknownSuspect) {
+          lines.push(`👤 ผู้ก่อเหตุ : ไม่รู้ตัวผู้ก่อเหตุ`);
+        } else {
+          const validSus = (c.suspects || []).filter(s => (s.name || '').trim() || (s.age || '').trim() || (s.weapon || '').trim());
+          if (validSus.length) {
+            const sus = validSus.map(s => `${(s.name || '').trim() || 'ไม่ทราบชื่อ'}${(s.age || '').trim() ? ` อายุ ${s.age.trim()} ปี` : ''}${(s.weapon || '').trim() ? ` อาวุธ: ${s.weapon.trim()}` : ''}`).join(' / ');
+            lines.push(`👤 ผู้ก่อเหตุ : ${sus}`);
+          }
+        }
         lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
         const wit = (c.witnesses || []).map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ');
         lines.push(`🗣️ พยาน : ${wit || '-'}`);
