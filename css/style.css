@@ -566,30 +566,59 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   bottom: calc(0.75rem + env(safe-area-inset-bottom)) !important;
   width: auto !important;
   border-radius: 1.5rem !important;
-  background: rgba(15, 23, 42, 0.9) !important;
+  background: rgba(15, 23, 42, 0.92) !important;
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
-  padding: 0.35rem 0.4rem !important;
+  padding: 0.4rem !important;
+  gap: 0.35rem;
 }
 
 .nav-btn-mobile {
   position: relative;
   border-radius: 1.125rem;
-  padding: 0.55rem 0.25rem 0.45rem;
-  gap: 0.25rem;
-  opacity: 0.58;
+  padding: 0.6rem 0.25rem 0.5rem !important;
+  gap: 0.3rem;
+  opacity: 0.85;
+  overflow: hidden !important;
   transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ลบขีดด้านบน/ด้านล่างข้อความออกทั้งหมด */
+.nav-btn-mobile::before,
+.nav-btn-mobile::after,
+.nav-btn-mobile.active::before,
+.nav-btn-mobile.active::after {
+  content: none !important;
+  display: none !important;
 }
 
 .nav-btn-mobile .icon-3d,
 .nav-btn-mobile > svg {
   transform-origin: center center;
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease !important;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease !important;
 }
 
-/* ช่องที่ถูกเลือก: ขยายไอคอนชัดแต่อยู่ในกรอบสวยงาม */
+/* สีพื้นหลังแต่ละช่อง (ตอนปกติ - แยกคนละสีแบบนุ่มนวล) */
+.nav-btn-mobile[data-tab="incident"] {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.18);
+}
+.nav-btn-mobile[data-tab="registry"] {
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.18);
+}
+.nav-btn-mobile[data-tab="dashboard"] {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.18);
+}
+.nav-btn-mobile[data-tab="suspects"] {
+  background: rgba(168, 85, 247, 0.08);
+  border: 1px solid rgba(168, 85, 247, 0.18);
+}
+
+/* ช่องที่ถูกเลือก: ขยายไอคอนชัดแต่อยู่ในกรอบ (ไม่ลอยทะลุ) */
 .nav-btn-mobile.active {
   opacity: 1;
   font-weight: 800;
@@ -597,47 +626,34 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 
 .nav-btn-mobile.active .icon-3d,
 .nav-btn-mobile.active > svg {
-  transform: translateY(-2px) scale(1.38) !important;
+  transform: translateY(0px) scale(1.32) !important;
 }
 
-/* แยกสีพื้นหลังและกรอบของแต่ละช่อง (ธีมมืด) */
+/* สีพื้นหลังและกรอบเมื่อกดเลือก (ธีมมืด) */
 .nav-btn-mobile[data-tab="incident"].active {
-  background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(245, 158, 11, 0.1) 100%) !important;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.32) 0%, rgba(245, 158, 11, 0.14) 100%) !important;
   color: #fbbf24 !important;
-  box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45);
-}
-.nav-btn-mobile[data-tab="incident"].active .icon-3d {
-  filter: drop-shadow(0 4px 10px rgba(245, 158, 11, 0.55)) !important;
+  border-color: rgba(245, 158, 11, 0.6) !important;
 }
 
 .nav-btn-mobile[data-tab="registry"].active {
-  background: linear-gradient(180deg, rgba(59, 130, 246, 0.28) 0%, rgba(59, 130, 246, 0.1) 100%) !important;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.32) 0%, rgba(59, 130, 246, 0.14) 100%) !important;
   color: #60a5fa !important;
-  box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.45);
-}
-.nav-btn-mobile[data-tab="registry"].active .icon-3d {
-  filter: drop-shadow(0 4px 10px rgba(59, 130, 246, 0.55)) !important;
+  border-color: rgba(59, 130, 246, 0.6) !important;
 }
 
 .nav-btn-mobile[data-tab="dashboard"].active {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.28) 0%, rgba(16, 185, 129, 0.1) 100%) !important;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.32) 0%, rgba(16, 185, 129, 0.14) 100%) !important;
   color: #34d399 !important;
-  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.45);
-}
-.nav-btn-mobile[data-tab="dashboard"].active .icon-3d {
-  filter: drop-shadow(0 4px 10px rgba(16, 185, 129, 0.55)) !important;
+  border-color: rgba(16, 185, 129, 0.6) !important;
 }
 
 .nav-btn-mobile[data-tab="suspects"].active {
-  background: linear-gradient(180deg, rgba(168, 85, 247, 0.28) 0%, rgba(168, 85, 247, 0.1) 100%) !important;
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.32) 0%, rgba(168, 85, 247, 0.14) 100%) !important;
   color: #c084fc !important;
-  box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.45);
-}
-.nav-btn-mobile[data-tab="suspects"].active .icon-3d {
-  filter: drop-shadow(0 4px 10px rgba(168, 85, 247, 0.55)) !important;
+  border-color: rgba(168, 85, 247, 0.6) !important;
 }
 
-/* เผื่อระยะด้านล่างของเนื้อหาไม่ให้แถบลอยทับปุ่มล่างสุด */
 @media (max-width: 1023px) {
   main {
     padding-bottom: 6.5rem !important;
@@ -653,29 +669,28 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 
 [data-theme="light"] .nav-btn-mobile {
   color: #475569;
-  opacity: 0.65;
 }
 
 [data-theme="light"] .nav-btn-mobile[data-tab="incident"].active {
-  background: linear-gradient(180deg, rgba(245, 158, 11, 0.22) 0%, rgba(245, 158, 11, 0.08) 100%) !important;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.25) 0%, rgba(245, 158, 11, 0.1) 100%) !important;
   color: #b45309 !important;
-  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.4);
+  border-color: rgba(217, 119, 6, 0.5) !important;
 }
 
 [data-theme="light"] .nav-btn-mobile[data-tab="registry"].active {
-  background: linear-gradient(180deg, rgba(59, 130, 246, 0.2) 0%, rgba(59, 130, 246, 0.07) 100%) !important;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.24) 0%, rgba(59, 130, 246, 0.09) 100%) !important;
   color: #1d4ed8 !important;
-  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.4);
+  border-color: rgba(37, 99, 235, 0.5) !important;
 }
 
 [data-theme="light"] .nav-btn-mobile[data-tab="dashboard"].active {
-  background: linear-gradient(180deg, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0.07) 100%) !important;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.09) 100%) !important;
   color: #047857 !important;
-  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.4);
+  border-color: rgba(5, 150, 105, 0.5) !important;
 }
 
 [data-theme="light"] .nav-btn-mobile[data-tab="suspects"].active {
-  background: linear-gradient(180deg, rgba(168, 85, 247, 0.2) 0%, rgba(168, 85, 247, 0.07) 100%) !important;
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.24) 0%, rgba(168, 85, 247, 0.09) 100%) !important;
   color: #7e22ce !important;
-  box-shadow: inset 0 0 0 1px rgba(147, 51, 234, 0.4);
+  border-color: rgba(147, 51, 234, 0.5) !important;
 }
