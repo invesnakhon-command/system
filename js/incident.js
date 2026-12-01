@@ -150,13 +150,13 @@ function render() {
               <input type="text" class="field-input mb-2" value="${App.escapeHtml(f.type)}"
                 placeholder="${is231 ? 'กรอกเหตุทำร้ายร่างกาย หรือกดเลือกคำแนะนำ' : 'กรอกประเภทเหตุ หรือกดเลือกจากคำแนะนำ'}"
                 oninput="App.incident.updateField('type', this.value)" />
-              <div class="flex flex-wrap gap-1.5 items-center">
+             <div class="flex flex-wrap gap-1.5 items-center">
                 <span class="text-xs app-muted">คำแนะนำด่วน:</span>
                 ${quickTypes.map(t => `
                   <button type="button" onclick="App.incident.setType('${t}')"
                     class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${f.type === t
-                      ? (isAnajan ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-amber-500 text-slate-950 border-amber-500')
-                      : (isAnajan ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15')}">${t}</button>
+                      ? (is231 ? 'bg-red-500 text-white border-red-500' : isAnajan ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-amber-500 text-slate-950 border-amber-500')
+                      : (is231 ? 'border-red-500/40 text-red-400 hover:bg-red-500/15' : isAnajan ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15')}">${t}</button>
                 `).join('')}
               </div>
             </div>
