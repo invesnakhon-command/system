@@ -569,8 +569,8 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   background: rgba(15, 23, 42, 0.92) !important;
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+border: none !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65) !important;
   padding: 0.4rem !important;
   gap: 0.35rem;
 }
@@ -657,8 +657,8 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 /* รองรับธีมสว่าง */
 [data-theme="light"] #mobile-nav {
   background: rgba(255, 255, 255, 0.94) !important;
-  border: 1px solid #cbd5e1 !important;
-  box-shadow: 0 12px 30px -6px rgba(15, 23, 42, 0.18), inset 0 1px 0 #ffffff !important;
+  border: none !important;
+  box-shadow: 0 12px 30px -6px rgba(15, 23, 42, 0.18) !important;
 }
 
 [data-theme="light"] .nav-btn-mobile {
