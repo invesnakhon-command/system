@@ -284,3 +284,101 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   font-size: 0.85rem;
   line-height: 1.6;
 }
+/* ===== ปรับความคมชัดธีมสว่าง ===== */
+[data-theme="light"] {
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --border-color: #cbd5e1;
+}
+
+[data-theme="light"] .field-input {
+  background-color: #ffffff !important;
+  border: 1.5px solid #94a3b8 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .field-input::placeholder {
+  color: #64748b !important;
+  opacity: 1;
+}
+
+[data-theme="light"] .field-input:focus {
+  border-color: #d97706 !important;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+}
+
+[data-theme="light"] .tone-light {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .tone-dark {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+[data-theme="light"] .text-amber-400,
+[data-theme="light"] .text-amber-300,
+[data-theme="light"] .text-yellow-400 {
+  color: #b45309 !important;
+}
+
+[data-theme="light"] .text-red-400 {
+  color: #b91c1c !important;
+}
+
+[data-theme="light"] .text-rose-400,
+[data-theme="light"] .text-pink-400 {
+  color: #be123c !important;
+}
+
+[data-theme="light"] .text-emerald-400,
+[data-theme="light"] .text-green-400 {
+  color: #047857 !important;
+}
+
+[data-theme="light"] .text-sky-400,
+[data-theme="light"] .text-blue-400 {
+  color: #0369a1 !important;
+}
+
+[data-theme="light"] .border-amber-500\/40 {
+  border-color: #d97706 !important;
+  background-color: #fffbeb;
+}
+
+[data-theme="light"] .border-red-500\/40 {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2;
+}
+
+[data-theme="light"] .border-rose-500\/40,
+[data-theme="light"] .border-pink-500\/40 {
+  border-color: #e11d48 !important;
+  background-color: #fff1f2;
+}
+
+[data-theme="light"] .border-emerald-500\/40 {
+  border-color: #059669 !important;
+  background-color: #ecfdf5;
+}
+
+[data-theme="light"] .folder-tab.active-111,
+[data-theme="light"] .nav-btn.active,
+[data-theme="light"] .nav-btn-mobile.active {
+  color: #b45309 !important;
+}
+
+[data-theme="light"] .folder-tab.active-231 {
+  color: #b91c1c !important;
+}
+
+[data-theme="light"] .folder-tab.active-anajan {
+  color: #047857 !important;
+}
+
+[data-theme="light"] .folder-tab {
+  color: #475569;
+}
