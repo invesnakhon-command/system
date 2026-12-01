@@ -34,60 +34,75 @@ App.registry = (function () {
     let cells = '';
     for (let i = 0; i < firstDay; i++) cells += `<div class="p-1"></div>`;
 
-    for (let d = 1; d <= daysInMonth; d++) {
+for (let d = 1; d <= daysInMonth; d++) {
       const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const shift = App.getShiftForDate(year, month, d);
       const dots = dotsByDate[iso];
+      const hasCases = dots && (dots['111'] || dots['231'] || dots['อนาจาร']);
       const isSelected = App.state.selectedDate === iso;
       const isToday = todayIso === iso;
 
       cells += `
         <button type="button" onclick="App.registry.selectDate('${iso}')"
-          class="p-1.5 rounded-xl border text-center flex flex-col items-center justify-between min-h-[66px] transition
-          ${isSelected ? 'border-amber-500 bg-amber-500/15 ring-1 ring-amber-500' : isToday ? 'border-blue-500/70 bg-blue-500/10' : 'app-border hover:border-amber-500/50'}">
-          <span class="shift-${shift} text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none">ชป.${shift}</span>
-          <span class="text-sm font-bold my-0.5">${d}</span>
-         <div class="flex items-center justify-center gap-1 h-2">
-            ${dots?.['111'] ? `<span class="w-2 h-2 rounded-full bg-amber-400" title="เหตุ 111 (${dots['111']})"></span>` : ''}
-            ${dots?.['231'] ? `<span class="w-2 h-2 rounded-full bg-red-500" title="เหตุ 231 (${dots['231']})"></span>` : ''}
-            ${dots?.['อนาจาร'] ? `<span class="w-2 h-2 rounded-full bg-emerald-400" title="เหตุ อนาจาร (${dots['อนาจาร']})"></span>` : ''}
+          class="cal-cell ${isSelected ? 'is-selected' : isToday ? 'is-today' : hasCases ? 'has-cases' : ''}">
+          <span class="cal-shift-tag shift-${shift}">ชป.${shift}</span>
+          <span class="text-[15px] font-extrabold leading-none my-1 ${isToday ? 'text-blue-400' : isSelected ? 'text-amber-400' : ''}">${d}</span>
+          <div class="flex items-center justify-center gap-1 h-2">
+            ${dots?.['111'] ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-400" title="เหตุ 111 (${dots['111']})"></span>` : ''}
+            ${dots?.['231'] ? `<span class="w-1.5 h-1.5 rounded-full bg-red-500" title="เหตุ 231 (${dots['231']})"></span>` : ''}
+            ${dots?.['อนาจาร'] ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400" title="เหตุ อนาจาร (${dots['อนาจาร']})"></span>` : ''}
           </div>
         </button>
       `;
     }
 
     return `
-      <div class="tone-dark accent-blue space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-bold text-base">📅 ${App.THAI_MONTHS[month]} ${year + 543}</div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="App.registry.changeMonth(-1)" class="px-2.5 py-1 rounded-lg border app-border text-xs font-bold">◀</button>
-            <button onclick="App.registry.goToday()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold">วันนี้</button>
-            <button onclick="App.registry.changeMonth(1)" class="px-2.5 py-1 rounded-lg border app-border text-xs font-bold">▶</button>
+      <div class="cal-card space-y-3">
+        <!-- หัวปฏิทิน -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-base shrink-0">📅</div>
+            <div>
+              <div class="font-extrabold text-base leading-tight">${App.THAI_MONTHS[month]} ${year + 543}</div>
+              <div class="text-[11px] app-muted">แตะวันที่เพื่อดูเหตุของวันนั้น</div>
+            </div>
+          </div>
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl border app-border bg-slate-500/10">
+            <button type="button" onclick="App.registry.changeMonth(-1)" class="w-7 h-7 rounded-lg hover:bg-slate-500/20 flex items-center justify-center text-xs font-bold">◀</button>
+            <button type="button" onclick="App.registry.goToday()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-bold">วันนี้</button>
+            <button type="button" onclick="App.registry.changeMonth(1)" class="w-7 h-7 rounded-lg hover:bg-slate-500/20 flex items-center justify-center text-xs font-bold">▶</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold app-muted">
+        <!-- หัวตารางวัน -->
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold app-muted pt-1">
           <div class="text-red-400">อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div class="text-blue-400">ส</div>
         </div>
-        <div class="grid grid-cols-7 gap-1">${cells}</div>
 
-        <!-- Legend -->
-        <div class="flex flex-wrap items-center gap-3 pt-2 border-t app-border text-[11px] app-muted">
-          <span class="flex items-center gap-1"><span class="shift-1 px-1.5 py-0.5 rounded font-bold">ชป.1</span> เวรชุด 1</span>
-          <span class="flex items-center gap-1"><span class="shift-2 px-1.5 py-0.5 rounded font-bold">ชป.2</span> เวรชุด 2</span>
-          <span class="flex items-center gap-1"><span class="shift-3 px-1.5 py-0.5 rounded font-bold">ชป.3</span> เวรชุด 3</span>
-       <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> เหตุ 111</span>
-          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> เหตุ 231</span>
-          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> เหตุ อนาจาร</span>
+        <!-- ตารางวันที่ -->
+        <div class="grid grid-cols-7 gap-1.5">${cells}</div>
+
+        <!-- คำอธิบายสัญลักษณ์ -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t app-border text-[11px] app-muted">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="flex items-center gap-1"><span class="cal-shift-tag shift-1">ชป.1</span></span>
+            <span class="flex items-center gap-1"><span class="cal-shift-tag shift-2">ชป.2</span></span>
+            <span class="flex items-center gap-1"><span class="cal-shift-tag shift-3">ชป.3</span></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>111</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>231</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>อนาจาร</span>
+          </div>
         </div>
+
         ${App.state.selectedDate ? `
           <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs">
-            <div class="font-semibold">
-              กำลังแสดงเฉพาะวันที่ ${App.formatThaiDate(App.state.selectedDate)}
-              <span class="ml-1.5 shift-${App.getShiftFromIso(App.state.selectedDate)} px-1.5 py-0.5 rounded font-bold">เวร ชป.${App.getShiftFromIso(App.state.selectedDate)}</span>
+            <div class="font-semibold flex items-center flex-wrap gap-1.5">
+              <span>แสดงวันที่ ${App.formatThaiDate(App.state.selectedDate)}</span>
+              <span class="cal-shift-tag shift-${App.getShiftFromIso(App.state.selectedDate)}">เวร ชป.${App.getShiftFromIso(App.state.selectedDate)}</span>
             </div>
-            <button onclick="App.registry.selectDate(null)" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold">แสดงทั้งหมดทุกวัน</button>
+            <button type="button" onclick="App.registry.selectDate(null)" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold">แสดงทุกวัน</button>
           </div>
         ` : ''}
       </div>
@@ -133,8 +148,8 @@ App.registry = (function () {
           </select>
         </div>
 
-        <!-- รายการคดีจัดกลุ่มตามวันรับแจ้ง -->
-        <div class="space-y-4">
+      <!-- รายการคดีจัดกลุ่มตามวันรับแจ้ง -->
+        <div id="registry-case-list" class="space-y-4 scroll-mt-24">
           ${Object.keys(groups).length ? Object.entries(groups).map(([dateKey, items]) => `
             <div class="space-y-2">
               <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-500/15 border app-border text-xs font-bold">
@@ -228,6 +243,12 @@ App.registry = (function () {
     selectDate(iso) {
       App.state.selectedDate = App.state.selectedDate === iso ? null : iso;
       render();
+      if (App.state.selectedDate) {
+        setTimeout(() => {
+          const target = document.getElementById('registry-case-list');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
     },
   setFilter(k, v) {
       filters[k] = v;
