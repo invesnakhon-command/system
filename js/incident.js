@@ -265,12 +265,12 @@ function render() {
                 `).join('')}
               </div>
 
-              <!-- 9 (111). กล้องวงจรปิด -->
+         <!-- 9 (111). กล้องวงจรปิด -->
               <div class="tone-dark ${accent} space-y-2">
                 <div class="font-bold text-sm">📹 กล้องวงจรปิด (CCTV)</div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="App.incident.setCctv('มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'มีกล้อง' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">🟢 มีกล้อง</button>
-                  <button type="button" onclick="App.incident.setCctv('ไม่มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'ไม่มีกล้อง' ? 'bg-red-500/25 border-red-500 text-red-400' : 'app-border app-muted'}">🔴 ไม่มีกล้อง</button>
+                  <button type="button" onclick="App.incident.setCctv('มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'มีกล้อง' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">🟢 มีกล้องวงจรปิด</button>
+                  <button type="button" onclick="App.incident.setCctv('ไม่มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'ไม่มีกล้อง' ? 'bg-red-500/25 border-red-500 text-red-400' : 'app-border app-muted'}">🔴 ไม่มีกล้องวงจรปิด</button>
                 </div>
                 <input type="text" class="field-input" value="${App.escapeHtml(f.cctvNote)}" placeholder="รายละเอียดเพิ่มเติมเกี่ยวกับกล้อง..." oninput="App.incident.updateField('cctvNote', this.value)" />
               </div>
@@ -336,12 +336,12 @@ function render() {
                 `).join('')}
               </div>
 
-              <!-- 10 (231). กล้องวงจรปิด -->
+      <!-- 10 (231). กล้องวงจรปิด -->
               <div class="tone-light ${accent} space-y-2">
                 <div class="font-bold text-sm">📹 กล้องวงจรปิด (CCTV)</div>
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="App.incident.setCctv('มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'มีกล้อง' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">🟢 มีกล้อง</button>
-                  <button type="button" onclick="App.incident.setCctv('ไม่มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'ไม่มีกล้อง' ? 'bg-red-500/25 border-red-500 text-red-400' : 'app-border app-muted'}">🔴 ไม่มีกล้อง</button>
+                  <button type="button" onclick="App.incident.setCctv('มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'มีกล้อง' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">🟢 มีกล้องวงจรปิด</button>
+                  <button type="button" onclick="App.incident.setCctv('ไม่มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'ไม่มีกล้อง' ? 'bg-red-500/25 border-red-500 text-red-400' : 'app-border app-muted'}">🔴 ไม่มีกล้องวงจรปิด</button>
                 </div>
                 <input type="text" class="field-input" value="${App.escapeHtml(f.cctvNote)}" placeholder="รายละเอียดเพิ่มเติมเกี่ยวกับกล้อง..." oninput="App.incident.updateField('cctvNote', this.value)" />
               </div>
