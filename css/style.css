@@ -478,3 +478,84 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 [data-theme="light"] .dash-pill.active-111 { background: #d97706; border-color: #d97706; color: #ffffff; }
 [data-theme="light"] .dash-pill.active-231 { background: #dc2626; border-color: #dc2626; color: #ffffff; }
 [data-theme="light"] .dash-pill.active-anajan { background: #059669; border-color: #059669; color: #ffffff; }
+/* ===== Modern Calendar UI ===== */
+.cal-card {
+  background: linear-gradient(145deg, var(--tone-dark-bg), var(--bg-surface));
+  border: 1px solid var(--border-color);
+  border-radius: 1.25rem;
+  padding: 1rem;
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.45);
+}
+
+.cal-cell {
+  position: relative;
+  min-height: 62px;
+  padding: 0.35rem 0.25rem;
+  border-radius: 0.875rem;
+  border: 1px solid transparent;
+  background-color: rgba(148, 163, 184, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.cal-cell:hover {
+  background-color: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.cal-cell.has-cases {
+  background-color: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.cal-cell.is-today {
+  border-color: #3b82f6;
+  background-color: rgba(59, 130, 246, 0.14);
+}
+
+.cal-cell.is-selected {
+  border-color: #f59e0b;
+  background-color: rgba(245, 158, 11, 0.2);
+  box-shadow: 0 0 0 1px #f59e0b;
+}
+
+.cal-shift-tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+
+/* รองรับธีมสว่าง */
+[data-theme="light"] .cal-card {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .cal-cell {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .cal-cell.has-cases {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .cal-cell.is-today {
+  background-color: #eff6ff;
+  border-color: #3b82f6;
+}
+
+[data-theme="light"] .cal-cell.is-selected {
+  background-color: #fef3c7;
+  border-color: #d97706;
+  box-shadow: 0 0 0 1px #d97706;
+}
