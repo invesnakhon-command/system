@@ -38,13 +38,13 @@ App.suspects = (function () {
     reader.onload = e => {
       const img = new Image();
       img.onload = () => {
-        const maxW = 480;
+        const maxW = 260;
         const scale = Math.min(1, maxW / img.width);
         const canvas = document.createElement('canvas');
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        cb(canvas.toDataURL('image/jpeg', 0.72));
+        cb(canvas.toDataURL('image/jpeg', 0.62));
       };
       img.src = e.target.result;
     };
@@ -298,7 +298,7 @@ App.suspects = (function () {
         App.state.suspects.unshift(payload);
         App.showToast('บันทึกประวัติผู้ต้องหาใหม่เรียบร้อยแล้ว');
       }
-      App.saveSuspects();
+      App.syncSuspect(payload);
       form = emptyForm();
       render();
     },
@@ -334,7 +334,7 @@ App.suspects = (function () {
         return;
       }
       App.state.suspects = App.state.suspects.filter(x => x.id !== id);
-      App.saveSuspects();
+      App.removeSuspectFromSheet(id);
       App.closeModal();
       render();
       App.showToast('ลบประวัติผู้ต้องหาแล้ว', 'info');
