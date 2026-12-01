@@ -73,11 +73,18 @@ function buildLinePreview(folder) {
     lines.push(`🧑 ผู้เสียหาย : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
     lines.push(`🏠 ที่อยู่ : ${App.formatAddress(f.victim.address)}`);
 
-    if (folder !== '231') {
-      const validItems = f.items.map(s => s.trim()).filter(Boolean);
-      lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
-      if (validItems.length) validItems.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
-      else lines.push('   -');
+   if (folder !== '231') {
+      if (folder === 'อนาจาร') {
+        const validInj = f.injuries.map(s => s.trim()).filter(Boolean);
+        lines.push(`🩹 ได้รับบาดเจ็บ/เสียหาย :`);
+        if (validInj.length) validInj.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
+        else lines.push('   -');
+      } else {
+        const validItems = f.items.map(s => s.trim()).filter(Boolean);
+        lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
+        if (validItems.length) validItems.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
+        else lines.push('   -');
+      }
       lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
       const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim());
       lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${validSus.length ? validSus.map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` (${s.age} ปี)` : ''}`).join(', ') : 'ไม่ทราบตัวผู้ก่อเหตุ'}`);
@@ -213,17 +220,29 @@ function render() {
               </div>
             </div>
 
-          ${!is231 ? `
-              <!-- 6 (111 / อนาจาร). ทรัพย์สินที่สูญหาย -->
-              <div class="tone-light ${accent} space-y-2">
-                <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
-                ${f.items.map((item, i) => `
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-xs font-bold text-amber-400 w-5 shrink-0">${i + 1}.</span>
-                    <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ ${i + 1}..." oninput="App.incident.updateArray('items', ${i}, this.value)" />
-                  </div>
-                `).join('')}
-              </div>
+         ${!is231 ? `
+              <!-- 6 (111 / อนาจาร). ทรัพย์สินที่สูญหาย หรือ ได้รับบาดเจ็บ/เสียหาย -->
+              ${isAnajan ? `
+                <div class="tone-light ${accent} space-y-2">
+                  <div class="font-bold text-sm">🩹 ได้รับบาดเจ็บ/เสียหาย</div>
+                  ${f.injuries.map((inj, i) => `
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-xs font-bold text-emerald-400 w-5 shrink-0">${i + 1}.</span>
+                      <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(inj)}" placeholder="รายการบาดเจ็บ/เสียหายที่ ${i + 1}..." oninput="App.incident.updateArray('injuries', ${i}, this.value)" />
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="tone-light ${accent} space-y-2">
+                  <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
+                  ${f.items.map((item, i) => `
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-xs font-bold text-amber-400 w-5 shrink-0">${i + 1}.</span>
+                      <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ ${i + 1}..." oninput="App.incident.updateArray('items', ${i}, this.value)" />
+                    </div>
+                  `).join('')}
+                </div>
+              `}
 
               <!-- 7 (111). พฤติการณ์ -->
               <div class="tone-dark ${accent}">
