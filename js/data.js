@@ -308,7 +308,9 @@ App.syncFromSheet = async function (silent = false) {
     }
 
     App.updateTotalBadge();
-    App.switchTab(App.state.activeTab);
+    if (App.state.activeTab !== 'incident') {
+      App.switchTab(App.state.activeTab);
+    }
     if (!silent) App.showToast('ซิงค์ข้อมูลจาก Google Sheet ล่าสุดแล้ว');
   } catch (err) {
     console.error(err);
