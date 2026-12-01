@@ -1,0 +1,491 @@
+App.incident = (function () {
+  function createEmptyForm(folder) {
+    const today = App.getTodayIso();
+    const now = App.getNowTime();
+    return {
+      savedId: null,
+      isSaved: false,
+      type: '',
+      incidentDate: today,
+      incidentTime: '',
+      reportDate: today,
+      reportTime: now,
+      location: { house: '', road: '', soi: '', moo: '', tambon: '', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
+      investigator: '',
+      detective: '',
+      victim: {
+        name: '', age: '', phone: '',
+        address: { house: '', road: '', soi: '', moo: '', tambon: '', amphoe: 'เมือง', province: 'นครศรีธรรมราช' }
+      },
+      items: ['', '', '', '', ''],
+      injuries: ['', '', ''],
+      details: '',
+      unknownSuspect: false,
+      suspects: [{ name: '', age: '', weapon: '' }],
+      witnesses: [{ name: '', age: '', contact: '' }],
+      cctv: 'มีกล้อง',
+      cctvNote: ''
+    };
+  }
+
+  const forms = {
+    '111': createEmptyForm('111'),
+    '231': createEmptyForm('231')
+  };
+
+  function renderAddressFields(prefix, obj) {
+    const fields = [
+      { key: 'house', label: 'บ้านเลขที่', placeholder: 'เช่น 123/4' },
+      { key: 'road', label: 'ถ. (ถนน)', placeholder: 'เช่น ราชดำเนิน' },
+      { key: 'soi', label: 'ซ. (ซอย)', placeholder: 'เช่น ท่าวัง 2' },
+      { key: 'moo', label: 'ม. (หมู่ที่)', placeholder: 'เช่น 5' },
+      { key: 'tambon', label: 'ต. (ตำบล)', placeholder: 'เช่น ท่าวัง' },
+      { key: 'amphoe', label: 'อ. (อำเภอ)', placeholder: 'เมือง', clearDefault: 'เมือง' },
+      { key: 'province', label: 'จ. (จังหวัด)', placeholder: 'นครศรีธรรมราช', clearDefault: 'นครศรีธรรมราช' }
+    ];
+    return `
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        ${fields.map((f, idx) => `
+          <div class="${idx === 6 ? 'col-span-2 sm:col-span-3' : ''} min-w-0">
+            <label class="block text-[11px] app-muted mb-1">${f.label}</label>
+            <input type="text" class="field-input" value="${App.escapeHtml(obj[f.key])}" placeholder="${f.placeholder}"
+              ${f.clearDefault ? `onfocus="if(this.value==='${f.clearDefault}'){this.value='';App.incident.updateAddr('${prefix}','${f.key}','');}"` : ''}
+              oninput="App.incident.updateAddr('${prefix}','${f.key}',this.value)" />
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function buildLinePreview(folder) {
+    const f = forms[folder];
+    const lines = [];
+    if (folder === '111') {
+      lines.push(`⛔ เหตุ : ${f.type || '-'}`);
+    } else {
+      lines.push(`⛔ เหตุทำร้ายร่างกาย : ${f.type || '-'}`);
+    }
+    lines.push(`⏰ เหตุเกิด : ${f.incidentDate ? App.formatThaiDate(f.incidentDate, true) : '-'} ${f.incidentTime ? 'เวลา ' + f.incidentTime + ' น.' : ''}`.trim());
+    lines.push(`🚨 รับแจ้ง : ${f.reportDate ? App.formatThaiDate(f.reportDate, true) : '-'} ${f.reportTime ? 'เวลา ' + f.reportTime + ' น.' : ''}`.trim());
+    lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
+    lines.push(`👮 พงส. : ${f.investigator || '-'} | เวรสืบสวน : ${f.detective || '-'}`);
+    lines.push(`🧑 ผู้เสียหาย : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
+    lines.push(`🏠 ที่อยู่ : ${App.formatAddress(f.victim.address)}`);
+
+    if (folder === '111') {
+      const validItems = f.items.map(s => s.trim()).filter(Boolean);
+      lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
+      if (validItems.length) validItems.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
+      else lines.push('   -');
+      lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
+      const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim());
+      lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${validSus.length ? validSus.map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` (${s.age} ปี)` : ''}`).join(', ') : 'ไม่ทราบตัวผู้ก่อเหตุ'}`);
+    } else {
+      const validInj = f.injuries.map(s => s.trim()).filter(Boolean);
+      lines.push(`🩹 ได้รับบาดเจ็บ บริเวณ :`);
+      if (validInj.length) validInj.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
+      else lines.push('   -');
+      if (f.unknownSuspect) {
+        lines.push(`👤 ผู้ก่อเหตุ : ไม่รู้ตัวผู้ก่อเหตุ`);
+      } else {
+        const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim());
+        lines.push(`👤 ผู้ก่อเหตุ : ${validSus.length ? validSus.map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` อายุ ${s.age} ปี` : ''}${s.weapon ? ` อาวุธ: ${s.weapon}` : ''}`).join(' / ') : '-'}`);
+      }
+      lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
+      const validWit = f.witnesses.filter(w => w.name.trim() || w.contact.trim());
+      lines.push(`🗣️ พยาน : ${validWit.length ? validWit.map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ') : '-'}`);
+    }
+
+    lines.push(`📹 กล้องวงจรปิด : ${f.cctv}${f.cctvNote ? ` (${f.cctvNote})` : ''}`);
+    return lines.join('\n');
+  }
+
+  function render() {
+    const container = document.getElementById('tab-incident');
+    const folder = App.state.activeFolder;
+    const f = forms[folder];
+    const accent = folder === '111' ? 'accent-gold' : 'accent-red';
+    const is111 = folder === '111';
+
+    const quickTypes = is111
+      ? ['ลักทรัพย์', 'ชิงทรัพย์', 'วิ่งราวทรัพย์', 'ปล้นทรัพย์', 'ทำให้เสียทรัพย์']
+      : ['ด้วยอาวุธมีด', 'ด้วยอาวุธปืน', 'ด้วยของแข็ง'];
+
+    container.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- คอลัมน์ซ้าย: ฟอร์มบันทึก -->
+        <div class="lg:col-span-7 min-w-0">
+          <!-- หัวแฟ้ม 111 / 231 -->
+          <div class="flex items-end gap-1.5 pl-1">
+            <button onclick="App.incident.switchFolder('111')" class="folder-tab ${is111 ? 'active-111' : ''}">📁 เหตุ 111</button>
+            <button onclick="App.incident.switchFolder('231')" class="folder-tab ${!is111 ? 'active-231' : ''}">📁 เหตุ 231</button>
+          </div>
+
+          <div class="p-3 sm:p-4 app-surface ${is111 ? 'folder-body-111' : 'folder-body-231'} flex flex-col gap-3">
+            <!-- 1. ประเภทเหตุ -->
+            <div class="tone-dark ${accent}">
+              <label class="block font-bold text-sm mb-2">⛔ ${is111 ? 'เหตุ' : 'เหตุทำร้ายร่างกาย'} <span class="text-red-400">*</span></label>
+              <input type="text" class="field-input mb-2" value="${App.escapeHtml(f.type)}"
+                placeholder="${is111 ? 'กรอกประเภทเหตุ หรือกดเลือกจากคำแนะนำ' : 'กรอกเหตุทำร้ายร่างกาย หรือกดเลือกคำแนะนำ'}"
+                oninput="App.incident.updateField('type', this.value)" />
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span class="text-xs app-muted">คำแนะนำด่วน:</span>
+                ${quickTypes.map(t => `
+                  <button type="button" onclick="App.incident.setType('${t}')"
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${f.type === t ? 'bg-amber-500 text-slate-950 border-amber-500' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15'}">${t}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 2. วันเวลาเกิดเหตุ & รับแจ้ง -->
+            <div class="tone-light ${accent} space-y-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label class="font-bold text-sm">⏰ เหตุเกิด <span class="text-red-400">*</span></label>
+                  <button type="button" onclick="App.incident.setNow('incident')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">เวลาปัจจุบัน</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" class="field-input" value="${f.incidentDate}" oninput="App.incident.updateField('incidentDate', this.value)" />
+                  <input type="time" class="field-input" value="${f.incidentTime}" oninput="App.incident.updateField('incidentTime', this.value)" />
+                </div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label class="font-bold text-sm">🚨 รับแจ้ง <span class="text-red-400">*</span></label>
+                  <button type="button" onclick="App.incident.setNow('report')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-400 border border-rose-500/40 whitespace-nowrap shrink-0">เวลาปัจจุบัน</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" class="field-input" value="${f.reportDate}" oninput="App.incident.updateField('reportDate', this.value)" />
+                  <input type="time" class="field-input" value="${f.reportTime}" oninput="App.incident.updateField('reportTime', this.value)" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. สถานที่เกิดเหตุ -->
+            <div class="tone-dark ${accent}">
+              <div class="font-bold text-sm mb-2">🎯 สถานที่เกิดเหตุ</div>
+              ${renderAddressFields('location', f.location)}
+            </div>
+
+            <!-- 4. พงส. / เวรสืบสวน -->
+            <div class="tone-light ${accent}">
+              <div class="font-bold text-sm mb-2">👮 พงส. / เวรสืบสวน</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] app-muted mb-1">พนักงานสอบสวน (พงส.)</label>
+                  <input type="text" class="field-input" value="${App.escapeHtml(f.investigator)}" placeholder="ชื่อ พงส." oninput="App.incident.updateField('investigator', this.value)" />
+                </div>
+                <div>
+                  <label class="block text-[11px] app-muted mb-1">เวรสืบสวน</label>
+                  <input type="text" class="field-input" value="${App.escapeHtml(f.detective)}" placeholder="เช่น ด.ต.ธีรยุทธฯ" oninput="App.incident.updateField('detective', this.value)" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. ผู้เสียหาย -->
+            <div class="tone-dark ${accent} space-y-2.5">
+              <div class="font-bold text-sm">🧑 ผู้เสียหาย</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] app-muted mb-1">ชื่อ - สกุล</label>
+                  <input type="text" class="field-input" value="${App.escapeHtml(f.victim.name)}" placeholder="ชื่อ-สกุล ผู้เสียหาย" oninput="App.incident.updateVictim('name', this.value)" />
+                </div>
+                <div>
+                  <label class="block text-[11px] app-muted mb-1">อายุ (ปี)</label>
+                  <input type="number" class="field-input" value="${App.escapeHtml(f.victim.age)}" placeholder="อายุ" oninput="App.incident.updateVictim('age', this.value)" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] app-muted mb-1">📞 เบอร์โทร</label>
+                <input type="tel" class="field-input" value="${App.escapeHtml(f.victim.phone)}" placeholder="08x-xxx-xxxx" oninput="App.incident.updateVictim('phone', this.value)" />
+              </div>
+              <div class="pt-1 border-t app-border">
+                <div class="font-semibold text-xs mb-1.5">🏠 ที่อยู่</div>
+                ${renderAddressFields('victim', f.victim.address)}
+              </div>
+            </div>
+
+            ${is111 ? `
+              <!-- 6 (111). ทรัพย์สินที่สูญหาย -->
+              <div class="tone-light ${accent} space-y-2">
+                <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
+                ${f.items.map((item, i) => `
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-bold text-amber-400 w-5 shrink-0">${i + 1}.</span>
+                    <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ ${i + 1}..." oninput="App.incident.updateArray('items', ${i}, this.value)" />
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- 7 (111). พฤติการณ์ -->
+              <div class="tone-dark ${accent}">
+                <label class="block font-bold text-sm mb-2">🚷 พฤติการณ์</label>
+                <textarea rows="3" class="field-input" placeholder="รายละเอียดพฤติการณ์..." oninput="App.incident.updateField('details', this.value)">${App.escapeHtml(f.details)}</textarea>
+              </div>
+
+              <!-- 8 (111). ผู้ก่อเหตุ -->
+              <div class="tone-light ${accent} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold text-sm">👤 ผู้ก่อเหตุ / ผู้ต้องสงสัย</div>
+                  <button type="button" onclick="App.incident.addRow('suspects')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">+ เพิ่มผู้ก่อเหตุ</button>
+                </div>
+                ${f.suspects.map((s, i) => `
+                  <div class="flex gap-2 items-center min-w-0">
+                    <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(s.name)}" placeholder="ชื่อ-สกุล / ฉายา / รูปพรรณ" oninput="App.incident.updateRow('suspects', ${i}, 'name', this.value)" />
+                    <input type="text" class="field-input w-20 shrink-0" value="${App.escapeHtml(s.age)}" placeholder="อายุ" oninput="App.incident.updateRow('suspects', ${i}, 'age', this.value)" />
+                    ${f.suspects.length > 1 ? `<button type="button" onclick="App.incident.removeRow('suspects', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- 9 (111). กล้องวงจรปิด -->
+              <div class="tone-dark ${accent} space-y-2">
+                <div class="font-bold text-sm">📹 กล้องวงจรปิด (CCTV)</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="App.incident.setCctv('มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'มีกล้อง' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">🟢 มีกล้อง</button>
+                  <button type="button" onclick="App.incident.setCctv('ไม่มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'ไม่มีกล้อง' ? 'bg-red-500/25 border-red-500 text-red-400' : 'app-border app-muted'}">🔴 ไม่มีกล้อง</button>
+                </div>
+                <input type="text" class="field-input" value="${App.escapeHtml(f.cctvNote)}" placeholder="รายละเอียดเพิ่มเติมเกี่ยวกับกล้อง..." oninput="App.incident.updateField('cctvNote', this.value)" />
+              </div>
+            ` : `
+              <!-- 6 (231). บาดเจ็บ -->
+              <div class="tone-light ${accent} space-y-2">
+                <div class="font-bold text-sm">🩹 ได้รับบาดเจ็บ บริเวณ</div>
+                ${f.injuries.map((inj, i) => `
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-bold text-red-400 w-5 shrink-0">${i + 1}.</span>
+                    <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(inj)}" placeholder="บริเวณที่บาดเจ็บ ${i + 1}..." oninput="App.incident.updateArray('injuries', ${i}, this.value)" />
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- 7 (231). ผู้ก่อเหตุ (ก่อนพฤติการณ์) -->
+              <div class="tone-dark ${accent} space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="font-bold text-sm">👤 ผู้ก่อเหตุ / ผู้ต้องสงสัย</div>
+                  <button type="button" onclick="App.incident.toggleUnknownSuspect()"
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border whitespace-nowrap shrink-0 ${f.unknownSuspect ? 'bg-red-500 text-white border-red-500' : 'border-red-500/40 text-red-400'}">
+                    ${f.unknownSuspect ? '✓ ไม่รู้ตัวผู้ก่อเหตุ' : 'ไม่รู้ตัวผู้ก่อเหตุ'}
+                  </button>
+                </div>
+                ${!f.unknownSuspect ? `
+                  <div class="space-y-2">
+                    ${f.suspects.map((s, i) => `
+                      <div class="p-2 rounded-xl border app-border space-y-1.5">
+                        <div class="flex gap-2 min-w-0">
+                          <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(s.name)}" placeholder="ชื่อ-สกุล / ฉายา" oninput="App.incident.updateRow('suspects', ${i}, 'name', this.value)" />
+                          <input type="text" class="field-input w-20 shrink-0" value="${App.escapeHtml(s.age)}" placeholder="อายุ (ปี)" oninput="App.incident.updateRow('suspects', ${i}, 'age', this.value)" />
+                          ${f.suspects.length > 1 ? `<button type="button" onclick="App.incident.removeRow('suspects', ${i})" class="px-2 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                        </div>
+                        <input type="text" class="field-input" value="${App.escapeHtml(s.weapon)}" placeholder="อาวุธที่ใช้ก่อเหตุ" oninput="App.incident.updateRow('suspects', ${i}, 'weapon', this.value)" />
+                      </div>
+                    `).join('')}
+                    <button type="button" onclick="App.incident.addRow('suspects')" class="w-full py-1.5 rounded-lg text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/30">+ เพิ่มผู้ก่อเหตุ</button>
+                  </div>
+                ` : `<div class="text-xs app-muted italic">ระบุเป็น "ไม่รู้ตัวผู้ก่อเหตุ" ในรายงานแล้ว</div>`}
+              </div>
+
+              <!-- 8 (231). พฤติการณ์ -->
+              <div class="tone-light ${accent}">
+                <label class="block font-bold text-sm mb-2">🚷 พฤติการณ์</label>
+                <textarea rows="3" class="field-input" placeholder="รายละเอียดพฤติการณ์..." oninput="App.incident.updateField('details', this.value)">${App.escapeHtml(f.details)}</textarea>
+              </div>
+
+              <!-- 9 (231). พยาน -->
+              <div class="tone-dark ${accent} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold text-sm">🗣️ พยาน</div>
+                  <button type="button" onclick="App.incident.addRow('witnesses')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/40 whitespace-nowrap shrink-0">+ เพิ่มพยาน</button>
+                </div>
+                ${f.witnesses.map((w, i) => `
+                  <div class="p-2 rounded-xl border app-border space-y-1.5">
+                    <div class="flex gap-2 min-w-0">
+                      <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(w.name)}" placeholder="ชื่อ-สกุล / ฉายา" oninput="App.incident.updateRow('witnesses', ${i}, 'name', this.value)" />
+                      <input type="text" class="field-input w-20 shrink-0" value="${App.escapeHtml(w.age)}" placeholder="อายุ (ปี)" oninput="App.incident.updateRow('witnesses', ${i}, 'age', this.value)" />
+                      ${f.witnesses.length > 1 ? `<button type="button" onclick="App.incident.removeRow('witnesses', ${i})" class="px-2 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                    </div>
+                    <input type="text" class="field-input" value="${App.escapeHtml(w.contact)}" placeholder="ที่อยู่ / โทร / รายละเอียด" oninput="App.incident.updateRow('witnesses', ${i}, 'contact', this.value)" />
+                  </div>
+                `).join('')}
+              </div>
+
+              <!-- 10 (231). กล้องวงจรปิด -->
+              <div class="tone-light ${accent} space-y-2">
+                <div class="font-bold text-sm">📹 กล้องวงจรปิด (CCTV)</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="App.incident.setCctv('มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'มีกล้อง' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">🟢 มีกล้อง</button>
+                  <button type="button" onclick="App.incident.setCctv('ไม่มีกล้อง')" class="py-2 rounded-xl text-xs font-bold border ${f.cctv === 'ไม่มีกล้อง' ? 'bg-red-500/25 border-red-500 text-red-400' : 'app-border app-muted'}">🔴 ไม่มีกล้อง</button>
+                </div>
+                <input type="text" class="field-input" value="${App.escapeHtml(f.cctvNote)}" placeholder="รายละเอียดเพิ่มเติมเกี่ยวกับกล้อง..." oninput="App.incident.updateField('cctvNote', this.value)" />
+              </div>
+            `}
+          </div>
+        </div>
+
+        <!-- คอลัมน์ขวา: พรีวิวข้อความรายงาน LINE -->
+        <div class="lg:col-span-5 min-w-0 lg:sticky lg:top-20">
+          <div class="app-surface border app-border rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="font-bold text-sm">💬 พรีวิวข้อความรายงาน LINE</div>
+              <span class="text-[11px] px-2 py-0.5 rounded-full ${is111 ? 'bg-amber-500/20 text-amber-400' : 'bg-red-500/20 text-red-400'}">แฟ้มเหตุ ${folder}</span>
+            </div>
+            <div id="line-preview-text" class="preview-box rounded-xl p-3 min-h-[220px]">${App.escapeHtml(buildLinePreview(folder))}</div>
+
+            <!-- ปุ่มควบคุม 3 ปุ่มเรียงตามลำดับ -->
+            <div class="flex flex-col gap-2">
+              <button type="button" onclick="App.incident.saveCase()" class="w-full py-2.5 rounded-xl font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                💾 บันทึกข้อมูลคดี
+              </button>
+              <button id="btn-copy-line" type="button" onclick="App.incident.copyLine()" ${f.isSaved ? '' : 'disabled'}
+                class="w-full py-2.5 rounded-xl font-bold text-sm transition ${f.isSaved ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' : 'bg-slate-700/60 text-slate-400 cursor-not-allowed'}">
+                ${f.isSaved ? '📋 คัดลอกข้อความ' : '🔒 คัดลอกข้อความ (กรุณาบันทึกข้อมูลก่อน)'}
+              </button>
+              <button type="button" onclick="App.incident.resetForm()" class="w-full py-2 rounded-xl font-semibold text-xs border app-border app-muted hover:text-red-400 hover:border-red-400/50 transition">
+                🔄 ล้างฟอร์ม / เริ่มเคสใหม่
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function refreshPreviewOnly() {
+    const folder = App.state.activeFolder;
+    forms[folder].isSaved = false;
+    const pre = document.getElementById('line-preview-text');
+    if (pre) pre.textContent = buildLinePreview(folder);
+    const btn = document.getElementById('btn-copy-line');
+    if (btn) {
+      btn.disabled = true;
+      btn.className = 'w-full py-2.5 rounded-xl font-bold text-sm transition bg-slate-700/60 text-slate-400 cursor-not-allowed';
+      btn.textContent = '🔒 คัดลอกข้อความ (กรุณาบันทึกข้อมูลก่อน)';
+    }
+  }
+
+  return {
+    render,
+    switchFolder(folder) {
+      App.state.activeFolder = folder;
+      render();
+    },
+    updateField(key, val) {
+      forms[App.state.activeFolder][key] = val;
+      refreshPreviewOnly();
+    },
+    setType(val) {
+      forms[App.state.activeFolder].type = val;
+      forms[App.state.activeFolder].isSaved = false;
+      render();
+    },
+    setNow(kind) {
+      const f = forms[App.state.activeFolder];
+      f[kind + 'Date'] = App.getTodayIso();
+      f[kind + 'Time'] = App.getNowTime();
+      f.isSaved = false;
+      render();
+    },
+    updateAddr(prefix, key, val) {
+      const f = forms[App.state.activeFolder];
+      if (prefix === 'location') f.location[key] = val;
+      else f.victim.address[key] = val;
+      refreshPreviewOnly();
+    },
+    updateVictim(key, val) {
+      forms[App.state.activeFolder].victim[key] = val;
+      refreshPreviewOnly();
+    },
+    updateArray(arrKey, idx, val) {
+      forms[App.state.activeFolder][arrKey][idx] = val;
+      refreshPreviewOnly();
+    },
+    updateRow(arrKey, idx, field, val) {
+      forms[App.state.activeFolder][arrKey][idx][field] = val;
+      refreshPreviewOnly();
+    },
+    addRow(arrKey) {
+      const f = forms[App.state.activeFolder];
+      if (arrKey === 'suspects') f.suspects.push({ name: '', age: '', weapon: '' });
+      if (arrKey === 'witnesses') f.witnesses.push({ name: '', age: '', contact: '' });
+      f.isSaved = false;
+      render();
+    },
+    removeRow(arrKey, idx) {
+      forms[App.state.activeFolder][arrKey].splice(idx, 1);
+      forms[App.state.activeFolder].isSaved = false;
+      render();
+    },
+    toggleUnknownSuspect() {
+      const f = forms[App.state.activeFolder];
+      f.unknownSuspect = !f.unknownSuspect;
+      f.isSaved = false;
+      render();
+    },
+    setCctv(val) {
+      forms[App.state.activeFolder].cctv = val;
+      forms[App.state.activeFolder].isSaved = false;
+      render();
+    },
+    saveCase() {
+      const folder = App.state.activeFolder;
+      const f = forms[folder];
+      if (!f.type.trim() || !f.reportDate) {
+        App.showToast('กรุณากรอกประเภทเหตุ และวันที่รับแจ้งให้ครบถ้วน', 'error');
+        return;
+      }
+
+      const payload = {
+        id: f.savedId || ('case-' + Date.now()),
+        folder,
+        type: f.type.trim(),
+        status: 'อยู่ระหว่างสืบสวน',
+        incidentDate: f.incidentDate,
+        incidentTime: f.incidentTime,
+        reportDate: f.reportDate,
+        reportTime: f.reportTime,
+        location: structuredClone(f.location),
+        investigator: f.investigator.trim(),
+        detective: f.detective.trim(),
+        victim: structuredClone(f.victim),
+        items: f.items.map(x => x.trim()).filter(Boolean),
+        injuries: f.injuries.map(x => x.trim()).filter(Boolean),
+        details: f.details.trim(),
+        unknownSuspect: f.unknownSuspect,
+        suspects: f.unknownSuspect ? [] : f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim()),
+        witnesses: f.witnesses.filter(w => w.name.trim() || w.contact.trim()),
+        cctv: f.cctv,
+        cctvNote: f.cctvNote.trim()
+      };
+
+      const existingIdx = App.state.cases.findIndex(c => c.id === payload.id);
+      if (existingIdx >= 0) {
+        payload.status = App.state.cases[existingIdx].status;
+        App.state.cases[existingIdx] = payload;
+        App.showToast('อัปเดตข้อมูลคดีเรียบร้อยแล้ว');
+      } else {
+        App.state.cases.unshift(payload);
+        App.showToast('บันทึกข้อมูลคดีใหม่สำเร็จ ปลดล็อกปุ่มคัดลอกแล้ว');
+      }
+
+      f.savedId = payload.id;
+      f.isSaved = true;
+      App.saveCases();
+      App.updateTotalBadge();
+      render();
+    },
+    copyLine() {
+      const folder = App.state.activeFolder;
+      if (!forms[folder].isSaved) return;
+      const text = buildLinePreview(folder);
+      navigator.clipboard.writeText(text)
+        .then(() => App.showToast('คัดลอกข้อความรายงาน LINE แล้ว'))
+        .catch(() => App.showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกจากกล่องพรีวิว', 'error'));
+    },
+    resetForm() {
+      const folder = App.state.activeFolder;
+      forms[folder] = createEmptyForm(folder);
+      render();
+      App.showToast('ล้างฟอร์มเรียบร้อย พร้อมเริ่มเคสใหม่', 'info');
+    }
+  };
+})();
