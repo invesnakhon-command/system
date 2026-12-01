@@ -270,7 +270,7 @@ App.saveSuspects = function () {
   }
 };
 // วาง Web App URL ที่ได้จากการ Deploy Apps Script
-App.API_URL = 'https://script.google.com/macros/u/1/s/AKfycbyeNUhGvIVbgEcxUSl3z4WZYw75i6fq-oSOZEwK3PGU2k1lC9I39qR9pXnfnVC-Ffj9/exec';
+App.API_URL = 'https://script.google.com/macros/s/AKfycbyeNUhGvIVbgEcxUSl3z4WZYw75i6fq-oSOZEwK3PGU2k1lC9I39qR9pXnfnVC-Ffj9/exec';
 
 // ส่งข้อมูลไป Google Sheet (ใช้ text/plain เพื่อเลี่ยง CORS Preflight)
 App.apiPost = async function (payload) {
