@@ -218,6 +218,18 @@ body {
   font-weight: 700;
 }
 
+.icon-3d {
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.38));
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.nav-btn:hover .icon-3d,
+.nav-btn.active .icon-3d,
+.nav-btn-mobile.active .icon-3d {
+  transform: translateY(-1px) scale(1.08);
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.45));
+}
+
 /* ===== ป้ายเวร ชป. ในปฏิทิน ===== */
 .shift-1 { background: rgba(34, 197, 94, 0.18); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.45); }
 .shift-2 { background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.45); }
