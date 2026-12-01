@@ -248,11 +248,11 @@ App.registry = (function () {
         App.showToast(`เปลี่ยนสถานะเป็น "${status}" แล้ว`);
       }
     },
-    copyCaseLine(id) {
+   copyCaseLine(id) {
       const c = App.state.cases.find(x => x.id === id);
       if (!c) return;
       const lines = [
-        `⛔ ${c.folder === '111' ? 'เหตุ' : 'เหตุทำร้ายร่างกาย'} : ${c.type || '-'}`,
+        `⛔ ${c.folder !== '231' ? 'เหตุ' : 'เหตุทำร้ายร่างกาย'} : ${c.type || '-'}`,
         `⏰ เหตุเกิด : ${App.formatThaiDate(c.incidentDate, true)}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''}`,
         `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`,
         `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
@@ -260,7 +260,7 @@ App.registry = (function () {
         `🧑 ผู้เสียหาย : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${c.victim?.phone ? ` โทร ${c.victim.phone}` : ''}`,
         `🏠 ที่อยู่ : ${App.formatAddress(c.victim?.address)}`
       ];
-      if (c.folder === '111') {
+      if (c.folder !== '231') {
         lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
         lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
         const sus = (c.suspects || []).map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` (${s.age} ปี)` : ''}`).join(', ');
