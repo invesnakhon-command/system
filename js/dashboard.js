@@ -67,10 +67,8 @@ App.dashboard = (function () {
         </div>
 
         <!-- การ์ด KPI 3 หัวข้อเท่านั้น -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+       <div class="grid grid-cols-1 gap-3">
           <div class="tone-light accent-gold">
-           <div class="grid grid-cols-1 gap-3">
-          <div class="tone-light accent-amber">
             <div class="text-xs app-muted">คดีรับแจ้งทั้งหมด</div>
             <div class="text-2xl font-bold text-amber-400 mt-1">${total} <span class="text-xs font-normal app-muted">คดี</span></div>
           </div>
