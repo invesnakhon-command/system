@@ -23,18 +23,22 @@
         <div class="text-xs app-muted truncate">สภ.เมืองนครศรีธรรมราช</div>
       </div>
     </div>
-    <nav class="p-3 flex-1 flex flex-col gap-1.5" id="desktop-nav">
+<nav class="p-3 flex-1 flex flex-col gap-1.5" id="desktop-nav">
       <button data-tab="incident" onclick="App.switchTab('incident')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
-        <span>📝</span><span>บันทึกเหตุใหม่</span>
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>บันทึกเหตุใหม่</span>
       </button>
       <button data-tab="registry" onclick="App.switchTab('registry')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
-        <span>📁</span><span>ทะเบียนคดี</span>
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M8 13h8"/><path d="M8 16h5"/></svg>
+        <span>ทะเบียนคดี</span>
       </button>
       <button data-tab="dashboard" onclick="App.switchTab('dashboard')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
-        <span>📊</span><span>แดชบอร์ด</span>
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>แดชบอร์ด</span>
       </button>
       <button data-tab="suspects" onclick="App.switchTab('suspects')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
-        <span>👤</span><span>ประวัติผู้ต้องหา</span>
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M2 20a8 8 0 0 1 16 0"/><circle cx="18.5" cy="14.5" r="2.5"/><path d="m20.3 16.3 1.7 1.7"/></svg>
+        <span>ประวัติผู้ต้องหา</span>
       </button>
     </nav>
     <div class="p-3 border-t app-border text-[11px] app-muted text-center">
@@ -46,11 +50,10 @@
   <div class="flex-1 min-w-0 flex flex-col pb-20 md:pb-6">
     <!-- Top Header -->
     <header class="sticky top-0 z-20 app-header border-b app-border px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span id="header-icon" class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-base shrink-0">📝</span>
+ <div class="flex items-center gap-2.5 min-w-0">
+        <span id="header-icon" class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0"></span>
         <h1 id="header-title" class="font-bold text-base sm:text-lg truncate">บันทึกเหตุใหม่</h1>
       </div>
-
       <div class="flex items-center gap-2 shrink-0">
         <!-- ป้ายจำนวนคดี: แสดงเฉพาะแท็บทะเบียนคดี -->
         <span id="total-cases-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap">
@@ -85,19 +88,23 @@
     </main>
   </div>
 
-  <!-- Mobile Bottom Navigation -->
+<!-- Mobile Bottom Navigation -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 app-header border-t app-border grid grid-cols-4 px-1 py-1.5" id="mobile-nav">
-    <button data-tab="incident" onclick="App.switchTab('incident')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-0.5">
-      <span class="text-base">📝</span><span>บันทึกเหตุ</span>
+    <button data-tab="incident" onclick="App.switchTab('incident')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-1">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>บันทึกเหตุ</span>
     </button>
-    <button data-tab="registry" onclick="App.switchTab('registry')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-0.5">
-      <span class="text-base">📁</span><span>ทะเบียนคดี</span>
+    <button data-tab="registry" onclick="App.switchTab('registry')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-1">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M8 13h8"/><path d="M8 16h5"/></svg>
+      <span>ทะเบียนคดี</span>
     </button>
-    <button data-tab="dashboard" onclick="App.switchTab('dashboard')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-0.5">
-      <span class="text-base">📊</span><span>แดชบอร์ด</span>
+    <button data-tab="dashboard" onclick="App.switchTab('dashboard')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-1">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>แดชบอร์ด</span>
     </button>
-    <button data-tab="suspects" onclick="App.switchTab('suspects')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-0.5">
-      <span class="text-base">👤</span><span>ผู้ต้องหา</span>
+    <button data-tab="suspects" onclick="App.switchTab('suspects')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-1">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M2 20a8 8 0 0 1 16 0"/><circle cx="18.5" cy="14.5" r="2.5"/><path d="m20.3 16.3 1.7 1.7"/></svg>
+      <span>ผู้ต้องหา</span>
     </button>
   </nav>
 
