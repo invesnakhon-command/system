@@ -136,8 +136,8 @@ function render() {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- คอลัมน์ซ้าย: ฟอร์มบันทึก -->
         <div class="lg:col-span-7 min-w-0">
-          <!-- หัวแฟ้ม 111 / 231 / อนาจาร -->
-          <div class="flex items-end gap-1.5 pl-1 flex-wrap">
+        <!-- หัวแฟ้ม 111 / 231 / อนาจาร -->
+          <div class="flex items-end gap-1.5 flex-wrap">
             <button onclick="App.incident.switchFolder('111')" class="folder-tab ${is111 ? 'active-111' : ''}">📁 เหตุ 111</button>
             <button onclick="App.incident.switchFolder('231')" class="folder-tab ${is231 ? 'active-231' : ''}">📁 เหตุ 231</button>
             <button onclick="App.incident.switchFolder('อนาจาร')" class="folder-tab ${isAnajan ? 'active-anajan' : ''}">📁 เหตุ อนาจาร</button>
