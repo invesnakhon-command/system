@@ -59,9 +59,9 @@ App.suspects = (function () {
 
     const filtered = App.state.suspects.filter(s => {
       if (filter.team !== 'all' && s.arrestTeam !== filter.team) return false;
-      if (filter.query.trim()) {
+     if (filter.query.trim()) {
         const q = filter.query.toLowerCase();
-        const hay = `${s.name} ${s.alias} ${s.idCard} ${s.charge} ${s.stolenProperty} ${s.address}`.toLowerCase();
+        const hay = `${s.name || ''} ${s.alias || ''} ${s.idCard || ''} ${s.charge || ''} ${s.stolenProperty || ''} ${s.address || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -183,8 +183,8 @@ App.suspects = (function () {
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-bold text-base">🗂️ ทำเนียบและประวัติผู้ต้องหา (${filtered.length} ราย)</h2>
-            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-              <input type="text" class="field-input sm:w-56 text-xs" value="${App.escapeHtml(filter.query)}" placeholder="🔍 ค้นหาชื่อ, ฉายา, ทรัพย์..." oninput="App.suspects.setFilter('query', this.value)" />
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+              <input id="suspect-search-input" type="text" class="field-input sm:w-56 text-xs" value="${App.escapeHtml(filter.query)}" placeholder="🔍 ค้นหาชื่อ, ฉายา, ทรัพย์..." oninput="App.suspects.setFilter('query', this.value)" />
               <select class="field-input !w-auto text-xs" onchange="App.suspects.setFilter('team', this.value)">
                 <option value="all" ${filter.team === 'all' ? 'selected' : ''}>ทุกชุดจับกุม</option>
                 ${teams.map(t => `<option value="${t}" ${filter.team === t ? 'selected' : ''}>${t}</option>`).join('')}
@@ -261,8 +261,19 @@ App.suspects = (function () {
   return {
     render,
     openModal,
-    setField(k, v, rerender = false) { form[k] = v; if (rerender) render(); },
-    setFilter(k, v) { filter[k] = v; render(); },
+   setField(k, v, rerender = false) { form[k] = v; if (rerender) render(); },
+    setFilter(k, v) {
+      filter[k] = v;
+      render();
+      if (k === 'query') {
+        const input = document.getElementById('suspect-search-input');
+        if (input) {
+          input.focus();
+          const len = input.value.length;
+          input.setSelectionRange(len, len);
+        }
+      }
+    },
     formatIdCard(input) {
       const digits = input.value.replace(/\D/g, '').slice(0, 13);
       const parts = [digits.slice(0, 1), digits.slice(1, 5), digits.slice(5, 10), digits.slice(10, 12), digits.slice(12, 13)].filter(Boolean);
@@ -321,7 +332,9 @@ App.suspects = (function () {
         `🗃 ทรัพย์ที่ถูกประทุษกรรม : ${s.stolenProperty || '-'}`,
         `📅 วันที่จับกุม : ${App.formatThaiDate(s.arrestDate, true)} | 🚓 ชุดจับกุม : ${s.arrestTeam || '-'}`
       ].join('\n');
-      navigator.clipboard.writeText(text).then(() => App.showToast('คัดลอกประวัติผู้ต้องหาแล้ว'));
+  navigator.clipboard.writeText(text)
+        .then(() => App.showToast('คัดลอกประวัติผู้ต้องหาแล้ว'))
+        .catch(() => App.showToast('ไม่สามารถคัดลอกได้ กรุณาลองใหม่อีกครั้ง', 'error'));
     },
     remove(id) {
       if (confirmDeleteId !== id) {
