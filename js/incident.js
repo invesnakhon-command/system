@@ -20,8 +20,8 @@ App.incident = (function () {
       items: ['', '', '', '', ''],
       injuries: ['', '', ''],
       details: '',
-      unknownSuspect: false,
-      suspects: [{ name: '', age: '', weapon: '' }],
+     unknownSuspect: false,
+      suspects: [{ name: '', age: '', weapon: '', vehicle: '' }],
       witnesses: [{ name: '', age: '', contact: '' }],
       cctv: 'มีกล้อง',
       cctvNote: ''
@@ -85,9 +85,11 @@ function buildLinePreview(folder) {
         if (validItems.length) validItems.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
         else lines.push('   -');
       }
-      lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
-      const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim());
-      lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${validSus.length ? validSus.map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` (${s.age} ปี)` : ''}`).join(', ') : 'ไม่ทราบตัวผู้ก่อเหตุ'}`);
+ lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
+      const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim() || (s.vehicle || '').trim());
+      if (validSus.length) {
+        lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${validSus.map(s => `${s.name.trim() || 'ไม่ทราบชื่อ'}${s.age.trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`).join(', ')}`);
+      }
     } else {
       const validInj = f.injuries.map(s => s.trim()).filter(Boolean);
       lines.push(`🩹 ได้รับบาดเจ็บ บริเวณ :`);
@@ -97,7 +99,9 @@ function buildLinePreview(folder) {
         lines.push(`👤 ผู้ก่อเหตุ : ไม่รู้ตัวผู้ก่อเหตุ`);
       } else {
         const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim());
-        lines.push(`👤 ผู้ก่อเหตุ : ${validSus.length ? validSus.map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` อายุ ${s.age} ปี` : ''}${s.weapon ? ` อาวุธ: ${s.weapon}` : ''}`).join(' / ') : '-'}`);
+        if (validSus.length) {
+          lines.push(`👤 ผู้ก่อเหตุ : ${validSus.map(s => `${s.name.trim() || 'ไม่ทราบชื่อ'}${s.age.trim() ? ` อายุ ${s.age.trim()} ปี` : ''}${s.weapon.trim() ? ` อาวุธ: ${s.weapon.trim()}` : ''}`).join(' / ')}`);
+        }
       }
       lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
       const validWit = f.witnesses.filter(w => w.name.trim() || w.contact.trim());
@@ -254,17 +258,20 @@ function render() {
                 <textarea rows="3" class="field-input" placeholder="รายละเอียดพฤติการณ์..." oninput="App.incident.updateField('details', this.value)">${App.escapeHtml(f.details)}</textarea>
               </div>
 
-              <!-- 8 (111). ผู้ก่อเหตุ -->
+       <!-- 8 (111 / อนาจาร). ผู้ก่อเหตุ -->
               <div class="tone-light ${accent} space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <div class="font-bold text-sm">👤 ผู้ก่อเหตุ / ผู้ต้องสงสัย</div>
                   <button type="button" onclick="App.incident.addRow('suspects')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">+ เพิ่มผู้ก่อเหตุ</button>
                 </div>
                 ${f.suspects.map((s, i) => `
-                  <div class="flex gap-2 items-center min-w-0">
-                    <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(s.name)}" placeholder="ชื่อ-สกุล / ฉายา / รูปพรรณ" oninput="App.incident.updateRow('suspects', ${i}, 'name', this.value)" />
-                    <input type="text" class="field-input w-20 shrink-0" value="${App.escapeHtml(s.age)}" placeholder="อายุ" oninput="App.incident.updateRow('suspects', ${i}, 'age', this.value)" />
-                    ${f.suspects.length > 1 ? `<button type="button" onclick="App.incident.removeRow('suspects', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                  <div class="p-2 rounded-xl border app-border space-y-1.5">
+                    <div class="flex gap-2 items-center min-w-0">
+                      <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(s.name)}" placeholder="ชื่อ-สกุล / ฉายา / รูปพรรณ" oninput="App.incident.updateRow('suspects', ${i}, 'name', this.value)" />
+                      <input type="text" class="field-input w-20 shrink-0" value="${App.escapeHtml(s.age)}" placeholder="อายุ" oninput="App.incident.updateRow('suspects', ${i}, 'age', this.value)" />
+                      ${f.suspects.length > 1 ? `<button type="button" onclick="App.incident.removeRow('suspects', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                    </div>
+                    <input type="text" class="field-input" value="${App.escapeHtml(s.vehicle || '')}" placeholder="ยานพาหนะ (เช่น จยย. เวฟ สีดำ ทะเบียน...)" oninput="App.incident.updateRow('suspects', ${i}, 'vehicle', this.value)" />
                   </div>
                 `).join('')}
               </div>
@@ -434,9 +441,9 @@ function render() {
       forms[App.state.activeFolder][arrKey][idx][field] = val;
       refreshPreviewOnly();
     },
-    addRow(arrKey) {
+   addRow(arrKey) {
       const f = forms[App.state.activeFolder];
-      if (arrKey === 'suspects') f.suspects.push({ name: '', age: '', weapon: '' });
+      if (arrKey === 'suspects') f.suspects.push({ name: '', age: '', weapon: '', vehicle: '' });
       if (arrKey === 'witnesses') f.witnesses.push({ name: '', age: '', contact: '' });
       f.isSaved = false;
       render();
@@ -481,8 +488,8 @@ function render() {
         items: f.items.map(x => x.trim()).filter(Boolean),
         injuries: f.injuries.map(x => x.trim()).filter(Boolean),
         details: f.details.trim(),
-        unknownSuspect: f.unknownSuspect,
-        suspects: f.unknownSuspect ? [] : f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim()),
+       unknownSuspect: f.unknownSuspect,
+        suspects: f.unknownSuspect ? [] : f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim() || (s.vehicle || '').trim()),
         witnesses: f.witnesses.filter(w => w.name.trim() || w.contact.trim()),
         cctv: f.cctv,
         cctvNote: f.cctvNote.trim()
