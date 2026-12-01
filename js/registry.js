@@ -24,13 +24,13 @@ App.registry = (function () {
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const todayIso = App.getTodayIso();
 
-    const dotsByDate = {};
+ const dotsByDate = {};
     App.state.cases.forEach(c => {
-      if (!dotsByDate[c.reportDate]) dotsByDate[c.reportDate] = { '111': 0, '231': 0 };
+      if (!dotsByDate[c.reportDate]) dotsByDate[c.reportDate] = { '111': 0, '231': 0, 'อนาจาร': 0 };
       if (c.folder === '111') dotsByDate[c.reportDate]['111']++;
-      else dotsByDate[c.reportDate]['231']++;
+      else if (c.folder === '231') dotsByDate[c.reportDate]['231']++;
+      else dotsByDate[c.reportDate]['อนาจาร']++;
     });
-
     let cells = '';
     for (let i = 0; i < firstDay; i++) cells += `<div class="p-1"></div>`;
 
@@ -47,9 +47,10 @@ App.registry = (function () {
           ${isSelected ? 'border-amber-500 bg-amber-500/15 ring-1 ring-amber-500' : isToday ? 'border-blue-500/70 bg-blue-500/10' : 'app-border hover:border-amber-500/50'}">
           <span class="shift-${shift} text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none">ชป.${shift}</span>
           <span class="text-sm font-bold my-0.5">${d}</span>
-          <div class="flex items-center justify-center gap-1 h-2">
+         <div class="flex items-center justify-center gap-1 h-2">
             ${dots?.['111'] ? `<span class="w-2 h-2 rounded-full bg-amber-400" title="เหตุ 111 (${dots['111']})"></span>` : ''}
             ${dots?.['231'] ? `<span class="w-2 h-2 rounded-full bg-red-500" title="เหตุ 231 (${dots['231']})"></span>` : ''}
+            ${dots?.['อนาจาร'] ? `<span class="w-2 h-2 rounded-full bg-emerald-400" title="เหตุ อนาจาร (${dots['อนาจาร']})"></span>` : ''}
           </div>
         </button>
       `;
@@ -76,10 +77,10 @@ App.registry = (function () {
           <span class="flex items-center gap-1"><span class="shift-1 px-1.5 py-0.5 rounded font-bold">ชป.1</span> เวรชุด 1</span>
           <span class="flex items-center gap-1"><span class="shift-2 px-1.5 py-0.5 rounded font-bold">ชป.2</span> เวรชุด 2</span>
           <span class="flex items-center gap-1"><span class="shift-3 px-1.5 py-0.5 rounded font-bold">ชป.3</span> เวรชุด 3</span>
-          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> เหตุ 111</span>
+       <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> เหตุ 111</span>
           <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span> เหตุ 231</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> เหตุ อนาจาร</span>
         </div>
-
         ${App.state.selectedDate ? `
           <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs">
             <div class="font-semibold">
@@ -113,10 +114,11 @@ App.registry = (function () {
        <!-- ค้นหาและตัวกรอง -->
         <div class="tone-light accent-blue grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <input id="registry-search-input" type="text" class="field-input" value="${App.escapeHtml(filters.query)}" placeholder="🔍 ค้นหาคดี, ผู้เสียหาย, ตำบล, เจ้าหน้าที่..." oninput="App.registry.setFilter('query', this.value)" />
-          <select class="field-input" onchange="App.registry.setFilter('folder', this.value)">
+         <select class="field-input" onchange="App.registry.setFilter('folder', this.value)">
             <option value="all" ${filters.folder === 'all' ? 'selected' : ''}>ทุกแฟ้มคดี</option>
             <option value="111" ${filters.folder === '111' ? 'selected' : ''}>📁 เหตุ 111</option>
             <option value="231" ${filters.folder === '231' ? 'selected' : ''}>📁 เหตุ 231</option>
+            <option value="อนาจาร" ${filters.folder === 'อนาจาร' ? 'selected' : ''}>📁 เหตุ อนาจาร</option>
           </select>
           <select class="field-input" onchange="App.registry.setFilter('status', this.value)">
             <option value="all" ${filters.status === 'all' ? 'selected' : ''}>ทุกสถานะ</option>
@@ -142,10 +144,10 @@ App.registry = (function () {
               <div class="grid grid-cols-1 gap-2.5">
                 ${items.map((c, idx) => `
                   <div onclick="App.registry.openModal('${c.id}')"
-                    class="${idx % 2 === 0 ? 'tone-dark' : 'tone-light'} ${c.folder === '111' ? 'accent-gold' : 'accent-red'} cursor-pointer hover:opacity-95 transition flex flex-col sm:flex-row gap-3 justify-between">
+                    class="${idx % 2 === 0 ? 'tone-dark' : 'tone-light'} ${c.folder === '111' ? 'accent-gold' : c.folder === '231' ? 'accent-red' : 'accent-green'} cursor-pointer hover:opacity-95 transition flex flex-col sm:flex-row gap-3 justify-between">
                     <div class="min-w-0 flex-1 space-y-1">
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : 'bg-red-500/20 text-red-400'}">เหตุ ${c.folder}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : c.folder === '231' ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">เหตุ ${c.folder}</span>
                         <span class="font-bold text-sm">${App.escapeHtml(c.type)}</span>
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border app-border">${App.escapeHtml(c.status)}</span>
                       </div>
@@ -177,8 +179,8 @@ App.registry = (function () {
 
     const html = `
       <div class="space-y-3 text-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : 'bg-red-500/20 text-red-400'}">แฟ้มเหตุ ${c.folder} : ${App.escapeHtml(c.type)}</span>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : c.folder === '231' ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">แฟ้มเหตุ ${c.folder} : ${App.escapeHtml(c.type)}</span>
           <select class="field-input !w-auto text-xs font-bold" onchange="App.registry.updateStatus('${c.id}', this.value)">
             ${['อยู่ระหว่างสืบสวน', 'จับกุมแล้ว', 'ปิดคดี'].map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
           </select>
@@ -191,7 +193,7 @@ App.registry = (function () {
           <div><b>🕵️ เวรสืบสวน:</b> ${App.escapeHtml(c.detective || '-')}</div>
           <div class="sm:col-span-2"><b>🧑 ผู้เสียหาย:</b> ${App.escapeHtml(c.victim?.name || '-')} ${c.victim?.phone ? `(โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
           <div class="sm:col-span-2"><b>🏠 ที่อยู่:</b> ${App.escapeHtml(App.formatAddress(c.victim?.address))}</div>
-         ${c.folder === '111'
+       ${c.folder !== '231'
             ? `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>`
             : `<div class="sm:col-span-2"><b>🩹 บาดเจ็บ:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
           <div class="sm:col-span-2"><b>🚷 พฤติการณ์:</b> ${App.escapeHtml(c.details || '-')}</div>
