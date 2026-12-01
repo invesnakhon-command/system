@@ -1,0 +1,271 @@
+window.App = window.App || {};
+
+App.STORAGE_KEYS = {
+  CASES: 'police_nst_cases_v2',
+  SUSPECTS: 'police_nst_suspects_v2',
+  THEME: 'police_theme_mode'
+};
+
+App.state = {
+  cases: [],
+  suspects: [],
+  activeTab: 'incident',
+  activeFolder: '111',
+  theme: 'dark',
+  calYear: 2026,
+  calMonth: 11, // 11 = ธันวาคม 2569
+  selectedDate: null,
+  workRole: 'investigator'
+};
+
+App.THAI_MONTHS = [
+  'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+  'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+];
+
+App.THAI_MONTHS_SHORT = [
+  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+];
+
+// คำนวณเวร ชป.1 / ชป.2 / ชป.3 อ้างอิง 1 ธ.ค. 2569 = ชป.1
+App.getShiftForDate = function (year, monthIdx, day) {
+  const anchor = Date.UTC(2026, 11, 1);
+  const target = Date.UTC(year, monthIdx, day);
+  const diffDays = Math.round((target - anchor) / 86400000);
+  const idx = ((diffDays % 3) + 3) % 3;
+  return idx + 1; // 1, 2, 3
+};
+
+App.getShiftFromIso = function (isoDate) {
+  if (!isoDate) return 1;
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return App.getShiftForDate(y, m - 1, d);
+};
+
+App.formatThaiDate = function (isoDate, short = false) {
+  if (!isoDate) return '-';
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return isoDate;
+  const monthName = short ? App.THAI_MONTHS_SHORT[m - 1] : App.THAI_MONTHS[m - 1];
+  return `${d} ${monthName} ${y + 543}`;
+};
+
+App.getTodayIso = function () {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+App.getNowTime = function () {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+};
+
+App.formatAddress = function (addr) {
+  if (!addr) return '-';
+  const parts = [];
+  if (addr.house) parts.push(`บ้านเลขที่ ${addr.house}`);
+  if (addr.road) parts.push(`ถ.${addr.road}`);
+  if (addr.soi) parts.push(`ซ.${addr.soi}`);
+  if (addr.moo) parts.push(`ม.${addr.moo}`);
+  if (addr.tambon) parts.push(`ต.${addr.tambon}`);
+  if (addr.amphoe) parts.push(`อ.${addr.amphoe}`);
+  if (addr.province) parts.push(`จ.${addr.province}`);
+  return parts.length ? parts.join(' ') : '-';
+};
+
+App.escapeHtml = function (str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+};
+
+App.showToast = function (msg, type = 'success') {
+  const box = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  const color = type === 'error'
+    ? 'bg-red-600 text-white'
+    : type === 'info'
+      ? 'bg-blue-600 text-white'
+      : 'bg-emerald-600 text-white';
+  el.className = `${color} px-4 py-2.5 rounded-xl shadow-lg text-sm font-semibold pointer-events-auto transition-opacity`;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 300);
+  }, 2400);
+};
+
+// ข้อมูลตัวอย่างเริ่มต้น (7 คดี + ผู้ต้องหา 3 ราย)
+App.SEED_CASES = [
+  {
+    id: 'case-101', folder: '111', type: 'ลักทรัพย์', status: 'อยู่ระหว่างสืบสวน',
+    incidentDate: '2026-12-01', incidentTime: '02:15',
+    reportDate: '2026-12-01', reportTime: '07:30',
+    location: { house: '112/4', road: 'ราชดำเนิน', soi: 'ท่าวัง 2', moo: '', tambon: 'ท่าวัง', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
+    investigator: 'ร.ต.อ.สมชาย ใจดี', detective: 'ด.ต.ธีรยุทธฯ',
+    victim: { name: 'นายสมศักดิ์ มั่นคง', age: '42', phone: '081-234-5678', address: { house: '112/4', road: 'ราชดำเนิน', soi: '', moo: '', tambon: 'ท่าวัง', amphoe: 'เมือง', province: 'นครศรีธรรมราช' } },
+    items: ['รถจักรยานยนต์ ฮอนด้า เวฟ 110i สีแดง-ดำ', 'เงินสด 4,500 บาท'],
+    details: 'คนร้ายอาศัยช่วงกลางดึกงัดประตูรั้วเข้ามาลักเอารถจักรยานยนต์ที่จอดไว้หน้าบ้านหลบหนีไป',
+    suspects: [{ name: 'ชายไทยไม่ทราบชื่อ สวมเสื้อคลุมสีดำ', age: 'ประมาณ 25-30', weapon: '' }],
+    unknownSuspect: false,
+    cctv: 'มีกล้อง', cctvNote: 'กล้องหน้าปากซอยจับภาพเส้นทางหลบหนีได้'
+  },
+  {
+    id: 'case-102', folder: '231', type: 'ด้วยอาวุธมีด', status: 'จับกุมแล้ว',
+    incidentDate: '2026-12-01', incidentTime: '00:40',
+    reportDate: '2026-12-01', reportTime: '01:05',
+    location: { house: '', road: 'พัฒนาการคูขวาง', soi: '', moo: '', tambon: 'คลัง', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
+    investigator: 'พ.ต.ต.วิชัย เก่งกล้า', detective: 'ด.ต.พิสิฐฯ',
+    victim: { name: 'นายอนุชา ศรีสุข', age: '24', phone: '089-876-5432', address: { house: '55', road: '', soi: '', moo: '3', tambon: 'ปากนคร', amphoe: 'เมือง', province: 'นครศรีธรรมราช' } },
+    injuries: ['แขนซ้ายถูกฟันยาว 8 ซม.', 'แผ่นหลังมีรอยถลอก'],
+    details: 'มีปากเสียงกันหน้าร้านสะดวกซื้อ ก่อนผู้ก่อเหตุชักมีดพร้าฟันเข้าที่แขนซ้ายผู้เสียหายแล้วขี่รถหลบหนี',
+    suspects: [{ name: 'นายเอก (ฉายา เอก คูขวาง)', age: '26', weapon: 'มีดพร้า' }],
+    unknownSuspect: false,
+    witnesses: [{ name: 'น.ส.กานดา พูนสุข', age: '22', contact: 'พนักงานร้านสะดวกซื้อ โทร 082-111-2233' }],
+    cctv: 'มีกล้อง', cctvNote: 'กล้องหน้าร้านบันทึกเหตุการณ์ชัดเจน'
+  },
+  {
+    id: 'case-103', folder: '111', type: 'ลักทรัพย์', status: 'อยู่ระหว่างสืบสวน',
+    incidentDate: '2026-11-30', incidentTime: '14:20',
+    reportDate: '2026-11-30', reportTime: '16:00',
+    location: { house: '88/9', road: 'อ้อมค่ายวชิราวุธ', soi: '', moo: '5', tambon: 'ปากพูน', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
+    investigator: 'ร.ต.อ.สมชาย ใจดี', detective: 'ด.ต.ธีรยุทธฯ',
+    victim: { name: 'นางมาลี แสงทอง', age: '51', phone: '086-555-4433', address: { house: '88/9', road: 'อ้อมค่ายวชิราวุธ', soi: '', moo: '5', tambon: 'ปากพูน', amphoe: 'เมือง', province: 'นครศรีธรรมราช' } },
+    items: ['โทรศัพท์มือถือ iPhone 15', 'เงินสด 8,000 บาท', 'สร้อยคอทองคำ 1 บาท'],
+    details: 'คนร้ายงัดหน้าต่างหลังบ้านช่วงไม่มีคนอยู่ รื้อค้นทรัพย์สินในห้องนอน',
+    suspects: [],
+    unknownSuspect: true,
+    cctv: 'ไม่มีกล้อง', cctvNote: 'บริเวณหลังบ้านเป็นสวนมืด ไม่มีกล้องวงจรปิด'
+  },
+  {
+    id: 'case-104', folder: '111', type: 'วิ่งราวทรัพย์', status: 'จับกุมแล้ว',
+    incidentDate: '2026-11-29', incidentTime: '19:10',
+    reportDate: '2026-11-29', reportTime: '19:35',
+    location: { house: '', road: 'ศรีปราชญ์', soi: '', moo: '', tambon: 'ท่าวัง', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
+    investigator: 'ร.ต.ท.ณัฐพล รักชาติ', detective: 'ด.ต.พิสิฐฯ',
+    victim: { name: 'น.ส.สุภาพร ใจงาม', age: '31', phone: '084-321-9876', address: { house: '19', road: 'ศรีปราชญ์', soi: '', moo: '', tambon: 'ท่าวัง', amphoe: 'เมือง', province: 'นครศรีธรรมราช' } },
+    items: ['กระเป๋าสะพายข้าง', 'โทรศัพท์มือถือ Samsung', 'เงินสด 2,200 บาท'],
+    details: 'คนร้ายขี่รถจักรยานยนต์ประกบด้านซ้ายแล้วกระชากกระเป๋าสะพายขณะผู้เสียหายเดินริมทาง',
+    suspects: [{ name: 'นายบอย ท่าศาลา', age: '23', weapon: '' }],
+    unknownSuspect: false,
+    cctv: 'มีกล้อง', cctvNote: 'กล้องเทศบาลจับภาพทะเบียนรถได้บางส่วน'
+  },
+  {
+    id: 'case-105', folder: '231', type: 'ด้วยของแข็ง', status: 'อยู่ระหว่างสืบสวน',
+    incidentDate: '2026-11-28', incidentTime: '22:45',
+    reportDate: '2026-11-28', reportTime: '23:20',
+    location: { house: '', road: 'กะโรม', soi: 'วัดโพธิ์', moo: '1', tambon: 'โพธิ์เสด็จ', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
+    investigator: 'พ.ต.ต.วิชัย เก่งกล้า', detective: 'ด.ต.ธีรยุทธฯ',
+    victim: { name: 'นายธนกฤต ยอดเยี่ยม', age: '29', phone: '087-666-7788', address: { house: '44/1', road: 'กะโรม', soi: '', moo: '1', tambon: 'โพธิ์เสด็จ', amphoe: 'เมือง', province: 'นครศรีธรรมราช' } },
+    injuries: ['ศีรษะแตกเย็บ 5 เข็ม'],
+    details: 'กลุ่มวัยรุ่น 2 คนใช้ท่อนเหล็กตีศีรษะผู้เสียหายขณะจอดรถติดไฟแดงแล้วหลบหนีไปทางแยกเบญจมฯ',
+    suspects: [],
+    unknownSuspect: true,
+    witnesses: [{ name: 'นายประเสริฐ ดีมาก', age: '45', contact: 'วิน จยย. ปากซอย' }],
+    cctv: 'ไม่มีกล้อง', cctvNote: 'กล้องจุดใกล้เคียงชำรุด'
+  },
+  {
+    id: 'case-106', folder: '111', type: 'ลักทรัพย์', status: 'อยู่ระหว่างสืบสวน',
+    incidentDate: '2026-11-27', incidentTime: '03:30',
+    reportDate: '2026-11-27', reportTime: '08:15',
+    location: { house: '204', road: 'เทิดพระเกียรติ', soi: '', moo: '2', tambon: 'ปากนคร', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
+    investigator: 'ร.ต.ท.ณัฐพล รักชาติ', detective: 'ด.ต.พิสิฐฯ',
+    victim: { name: 'นายวิรัช ช่างไฟ', age: '47', phone: '083-999-1122', address: { house: '204', road: 'เทิดพระเกียรติ', soi: '', moo: '2', tambon: 'ปากนคร', amphoe: 'เมือง', province: 'นครศรีธรรมราช' } },
+    items: ['สายไฟทองแดง 3 ม้วน', 'สว่านไฟฟ้าไร้สาย'],
+    details: 'คนร้ายตัดรั้วลวดหนามเข้าไปลักสายไฟและเครื่องมือช่างในโกดังเก็บอุปกรณ์',
+    suspects: [],
+    unknownSuspect: true,
+    cctv: 'ไม่มีกล้อง', cctvNote: 'โกดังไม่มีการติดตั้งกล้อง'
+  },
+  {
+    id: 'case-107', folder: '111', type: 'ทำให้เสียทรัพย์', status: 'ปิดคดี',
+    incidentDate: '2026-11-27', incidentTime: '11:00',
+    reportDate: '2026-11-27', reportTime: '11:45',
+    location: { house: '15/2', road: 'ยมราช', soi: '', moo: '', tambon: 'ในเมือง', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
+    investigator: 'ร.ต.อ.สมชาย ใจดี', detective: 'ด.ต.ธีรยุทธฯ',
+    victim: { name: 'น.ส.พรทิพย์ งามตา', age: '36', phone: '085-444-3322', address: { house: '15/2', road: 'ยมราช', soi: '', moo: '', tambon: 'ในเมือง', amphoe: 'เมือง', province: 'นครศรีธรรมราช' } },
+    items: ['กระจกรถยนต์ด้านข้างแตก'],
+    details: 'คนร้ายใช้ก้อนหินทุบกระจกรถยนต์ที่จอดริมถนนได้รับความเสียหาย',
+    suspects: [{ name: 'นายโต้ง ในเมือง', age: '34', weapon: 'ก้อนหิน' }],
+    unknownSuspect: false,
+    cctv: 'มีกล้อง', cctvNote: 'กล้องหน้าร้านค้าข้างเคียงชัดเจน'
+  }
+];
+
+App.SEED_SUSPECTS = [
+  {
+    id: 'sus-1', name: 'นายเอกชัย บุญมี', alias: 'เอก คูขวาง', age: '26',
+    idCard: '1-8099-00412-34-1',
+    address: '45/2 ถ.พัฒนาการคูขวาง ต.คลัง อ.เมือง จ.นครศรีธรรมราช',
+    charge: 'ทำร้ายร่างกายผู้อื่นจนได้รับอันตรายแก่กาย',
+    stolenProperty: '',
+    arrestDate: '2026-12-01', arrestTeam: 'ชป.3',
+    photoTr14: '', photoCurrent: ''
+  },
+  {
+    id: 'sus-2', name: 'นายบอย ใจกล้า', alias: 'บอย ท่าศาลา', age: '23',
+    idCard: '1-8011-00823-11-5',
+    address: '109 ม.4 ต.โพธิ์เสด็จ อ.เมือง จ.นครศรีธรรมราช',
+    charge: 'วิ่งราวทรัพย์โดยใช้ยานพาหนะ',
+    stolenProperty: 'โทรศัพท์มือถือ, เงินสด',
+    arrestDate: '2026-11-29', arrestTeam: 'ชป.1',
+    photoTr14: '', photoCurrent: ''
+  },
+  {
+    id: 'sus-3', name: 'นายสมปอง รักดี', alias: 'โต้ง ในเมือง', age: '34',
+    idCard: '1-8099-00119-88-9',
+    address: '12 ถ.ยมราช ต.ในเมือง อ.เมือง จ.นครศรีธรรมราช',
+    charge: 'ลักทรัพย์ในเวลากลางคืน',
+    stolenProperty: 'รถจักรยานยนต์, สายไฟทองแดง',
+    arrestDate: '2026-11-27', arrestTeam: 'ชป.2',
+    photoTr14: '', photoCurrent: ''
+  }
+];
+
+App.loadData = function () {
+  try {
+    const rawCases = localStorage.getItem(App.STORAGE_KEYS.CASES);
+    const parsedCases = rawCases ? JSON.parse(rawCases) : null;
+    App.state.cases = Array.isArray(parsedCases) && parsedCases.length ? parsedCases : structuredClone(App.SEED_CASES);
+  } catch {
+    App.state.cases = structuredClone(App.SEED_CASES);
+  }
+
+  try {
+    const rawSuspects = localStorage.getItem(App.STORAGE_KEYS.SUSPECTS);
+    const parsedSuspects = rawSuspects ? JSON.parse(rawSuspects) : null;
+    App.state.suspects = Array.isArray(parsedSuspects) && parsedSuspects.length ? parsedSuspects : structuredClone(App.SEED_SUSPECTS);
+  } catch {
+    App.state.suspects = structuredClone(App.SEED_SUSPECTS);
+  }
+
+  try {
+    const savedTheme = localStorage.getItem(App.STORAGE_KEYS.THEME);
+    App.state.theme = savedTheme === 'light' ? 'light' : 'dark';
+  } catch {
+    App.state.theme = 'dark';
+  }
+};
+
+App.saveCases = function () {
+  try {
+    localStorage.setItem(App.STORAGE_KEYS.CASES, JSON.stringify(App.state.cases));
+  } catch (e) {
+    App.showToast('บันทึกข้อมูลลงเครื่องไม่สำเร็จ (พื้นที่เต็ม)', 'error');
+  }
+};
+
+App.saveSuspects = function () {
+  try {
+    localStorage.setItem(App.STORAGE_KEYS.SUSPECTS, JSON.stringify(App.state.suspects));
+  } catch (e) {
+    App.showToast('บันทึกประวัติผู้ต้องหาไม่สำเร็จ (พื้นที่เต็ม)', 'error');
+  }
+};
