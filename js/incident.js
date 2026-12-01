@@ -68,8 +68,9 @@ function buildLinePreview(folder) {
     }
     lines.push(`⏰ เหตุเกิด : ${f.incidentDate ? App.formatThaiDate(f.incidentDate, true) : '-'} ${f.incidentTime ? 'เวลา ' + f.incidentTime + ' น.' : ''}`.trim());
     lines.push(`🚨 รับแจ้ง : ${f.reportDate ? App.formatThaiDate(f.reportDate, true) : '-'} ${f.reportTime ? 'เวลา ' + f.reportTime + ' น.' : ''}`.trim());
-    lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
-    lines.push(`👮 พงส. : ${f.investigator || '-'} | เวรสืบสวน : ${f.detective || '-'}`);
+  lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
+    lines.push(`👮 พงส. : ${f.investigator || '-'}`);
+    lines.push(`🕵️ เวรสืบสวน : ${f.detective || '-'}`);
     lines.push(`🧑 ผู้เสียหาย : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
     lines.push(`🏠 ที่อยู่ : ${App.formatAddress(f.victim.address)}`);
 
@@ -190,19 +191,16 @@ function render() {
               ${renderAddressFields('location', f.location)}
             </div>
 
-            <!-- 4. พงส. / เวรสืบสวน -->
+          <!-- 4. พนักงานสอบสวน (พงส.) -->
             <div class="tone-light ${accent}">
-              <div class="font-bold text-sm mb-2">👮 พงส. / เวรสืบสวน</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[11px] app-muted mb-1">พนักงานสอบสวน (พงส.)</label>
-                  <input type="text" class="field-input" value="${App.escapeHtml(f.investigator)}" placeholder="ชื่อ พงส." oninput="App.incident.updateField('investigator', this.value)" />
-                </div>
-                <div>
-                  <label class="block text-[11px] app-muted mb-1">เวรสืบสวน</label>
-                  <input type="text" class="field-input" value="${App.escapeHtml(f.detective)}" placeholder="เช่น ด.ต.ธีรยุทธฯ" oninput="App.incident.updateField('detective', this.value)" />
-                </div>
-              </div>
+              <label class="block font-bold text-sm mb-2">👮 พนักงานสอบสวน (พงส.)</label>
+              <input type="text" class="field-input" value="${App.escapeHtml(f.investigator)}" placeholder="ชื่อ พงส." oninput="App.incident.updateField('investigator', this.value)" />
+            </div>
+
+            <!-- 5. เวรสืบสวน -->
+            <div class="tone-dark ${accent}">
+              <label class="block font-bold text-sm mb-2">🕵️ เวรสืบสวน</label>
+              <input type="text" class="field-input" value="${App.escapeHtml(f.detective)}" placeholder="เช่น ด.ต.ธีรยุทธฯ" oninput="App.incident.updateField('detective', this.value)" />
             </div>
 
             <!-- 5. ผู้เสียหาย -->
