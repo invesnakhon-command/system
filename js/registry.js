@@ -110,8 +110,9 @@ App.registry = (function () {
         ${renderCalendar()}
 
         <!-- ค้นหาและตัวกรอง -->
+       <!-- ค้นหาและตัวกรอง -->
         <div class="tone-light accent-blue grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          <input type="text" class="field-input" value="${App.escapeHtml(filters.query)}" placeholder="🔍 ค้นหาคดี, ผู้เสียหาย, ตำบล, เจ้าหน้าที่..." oninput="App.registry.setFilter('query', this.value)" />
+          <input id="registry-search-input" type="text" class="field-input" value="${App.escapeHtml(filters.query)}" placeholder="🔍 ค้นหาคดี, ผู้เสียหาย, ตำบล, เจ้าหน้าที่..." oninput="App.registry.setFilter('query', this.value)" />
           <select class="field-input" onchange="App.registry.setFilter('folder', this.value)">
             <option value="all" ${filters.folder === 'all' ? 'selected' : ''}>ทุกแฟ้มคดี</option>
             <option value="111" ${filters.folder === '111' ? 'selected' : ''}>📁 เหตุ 111</option>
@@ -190,9 +191,9 @@ App.registry = (function () {
           <div><b>🕵️ เวรสืบสวน:</b> ${App.escapeHtml(c.detective || '-')}</div>
           <div class="sm:col-span-2"><b>🧑 ผู้เสียหาย:</b> ${App.escapeHtml(c.victim?.name || '-')} ${c.victim?.phone ? `(โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
           <div class="sm:col-span-2"><b>🏠 ที่อยู่:</b> ${App.escapeHtml(App.formatAddress(c.victim?.address))}</div>
-          ${c.folder === '111'
-            ? `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${(c.items || []).join(', ') || '-'}</div>`
-            : `<div class="sm:col-span-2"><b>🩹 บาดเจ็บ:</b> ${(c.injuries || []).join(', ') || '-'}</div>`}
+         ${c.folder === '111'
+            ? `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>`
+            : `<div class="sm:col-span-2"><b>🩹 บาดเจ็บ:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
           <div class="sm:col-span-2"><b>🚷 พฤติการณ์:</b> ${App.escapeHtml(c.details || '-')}</div>
           <div class="sm:col-span-2"><b>📹 กล้อง CCTV:</b> ${App.escapeHtml(c.cctv)} ${c.cctvNote ? `(${App.escapeHtml(c.cctvNote)})` : ''}</div>
         </div>
@@ -224,9 +225,17 @@ App.registry = (function () {
       App.state.selectedDate = App.state.selectedDate === iso ? null : iso;
       render();
     },
-    setFilter(k, v) {
+  setFilter(k, v) {
       filters[k] = v;
       render();
+      if (k === 'query') {
+        const input = document.getElementById('registry-search-input');
+        if (input) {
+          input.focus();
+          const len = input.value.length;
+          input.setSelectionRange(len, len);
+        }
+      }
     },
     updateStatus(id, status) {
       const c = App.state.cases.find(x => x.id === id);
@@ -240,18 +249,35 @@ App.registry = (function () {
     copyCaseLine(id) {
       const c = App.state.cases.find(x => x.id === id);
       if (!c) return;
-      const text = [
-        `⛔ ${c.folder === '111' ? 'เหตุ' : 'เหตุทำร้ายร่างกาย'} : ${c.type}`,
-        `⏰ เหตุเกิด : ${App.formatThaiDate(c.incidentDate, true)} ${c.incidentTime || ''} น.`,
-        `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)} ${c.reportTime || ''} น.`,
+      const lines = [
+        `⛔ ${c.folder === '111' ? 'เหตุ' : 'เหตุทำร้ายร่างกาย'} : ${c.type || '-'}`,
+        `⏰ เหตุเกิด : ${App.formatThaiDate(c.incidentDate, true)}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''}`,
+        `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`,
         `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
         `👮 พงส. : ${c.investigator || '-'} | เวรสืบสวน : ${c.detective || '-'}`,
-        `🧑 ผู้เสียหาย : ${c.victim?.name || '-'}`,
-        `🏠 ที่อยู่ : ${App.formatAddress(c.victim?.address)}`,
-        `🚷 พฤติการณ์ : ${c.details || '-'}`,
-        `📹 กล้องวงจรปิด : ${c.cctv} ${c.cctvNote ? `(${c.cctvNote})` : ''}`
-      ].join('\n');
-      navigator.clipboard.writeText(text).then(() => App.showToast('คัดลอกรายงาน LINE แล้ว'));
+        `🧑 ผู้เสียหาย : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${c.victim?.phone ? ` โทร ${c.victim.phone}` : ''}`,
+        `🏠 ที่อยู่ : ${App.formatAddress(c.victim?.address)}`
+      ];
+      if (c.folder === '111') {
+        lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
+        lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
+        const sus = (c.suspects || []).map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` (${s.age} ปี)` : ''}`).join(', ');
+        lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${sus || 'ไม่ทราบตัวผู้ก่อเหตุ'}`);
+      } else {
+        lines.push(`🩹 ได้รับบาดเจ็บ บริเวณ : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
+        const sus = c.unknownSuspect
+          ? 'ไม่รู้ตัวผู้ก่อเหตุ'
+          : ((c.suspects || []).map(s => `${s.name || 'ไม่ทราบชื่อ'}${s.age ? ` อายุ ${s.age} ปี` : ''}${s.weapon ? ` อาวุธ: ${s.weapon}` : ''}`).join(' / ') || '-');
+        lines.push(`👤 ผู้ก่อเหตุ : ${sus}`);
+        lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
+        const wit = (c.witnesses || []).map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ');
+        lines.push(`🗣️ พยาน : ${wit || '-'}`);
+      }
+      lines.push(`📹 กล้องวงจรปิด : ${c.cctv}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
+
+      navigator.clipboard.writeText(lines.join('\n'))
+        .then(() => App.showToast('คัดลอกรายงาน LINE แล้ว'))
+        .catch(() => App.showToast('ไม่สามารถคัดลอกได้ กรุณาลองใหม่อีกครั้ง', 'error'));
     },
     deleteCase(id) {
       if (confirmDeleteId !== id) {
