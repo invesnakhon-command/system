@@ -165,24 +165,32 @@ App.dashboard = (function () {
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: textColor } } } }
     }));
 
-    // 2. ช่วงเวลา 4 เวร
+  // 2. ช่วงเวลา 4 เวร
     const slots = [0, 0, 0, 0];
     data.forEach(c => {
-      const h = parseInt((c.incidentTime || '00:00').split(':')[0], 10) || 0;
+      if (!c.incidentTime || !c.incidentTime.includes(':')) return;
+      const h = parseInt(c.incidentTime.split(':')[0], 10);
+      if (Number.isNaN(h)) return;
       if (h < 6) slots[0]++;
       else if (h < 12) slots[1]++;
       else if (h < 18) slots[2]++;
       else slots[3]++;
     });
-    charts.push(new Chart(document.getElementById('chart-shift'), {
+  charts.push(new Chart(document.getElementById('chart-tambon'), {
       type: 'bar',
       data: {
-        labels: ['ดึก (00-06)', 'เช้า (06-12)', 'บ่าย (12-18)', 'ค่ำ (18-24)'],
-        datasets: [{ label: 'จำนวนคดี', data: slots, backgroundColor: '#3b82f6', borderRadius: 6 }]
+        labels: sortedT.map(x => 'ต.' + x[0]),
+        datasets: [{ label: 'จำนวนคดี', data: sortedT.map(x => x[1]), backgroundColor: '#f59e0b', borderRadius: 6 }]
       },
-      options: commonOpts
+      options: {
+        ...commonOpts,
+        indexAxis: 'y',
+        scales: {
+          x: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } },
+          y: { ticks: { color: textColor }, grid: { color: gridColor } }
+        }
+      }
     }));
-
     // 3. พื้นที่เสี่ยงรายตำบล
     const tambons = {};
     data.forEach(c => {
