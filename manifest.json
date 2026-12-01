@@ -1,0 +1,24 @@
+{
+  "name": "ศูนย์รับแจ้งเหตุและวิเคราะห์คดีตำรวจ สภ.เมืองนครศรีธรรมราช",
+  "short_name": "ศูนย์รับแจ้งเหตุ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "https://lh3.googleusercontent.com/d/1wSVV6YtIpBe_Fl58iKImm1Ov0z4x4Xn2=s192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://lh3.googleusercontent.com/d/1wSVV6YtIpBe_Fl58iKImm1Ov0z4x4Xn2=s512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
