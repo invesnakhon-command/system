@@ -1,0 +1,71 @@
+App.TAB_META = {
+  incident: { title: 'บันทึกเหตุใหม่', icon: '📝' },
+  registry: { title: 'ทะเบียนคดี & แฟ้มประวัติ', icon: '📁' },
+  dashboard: { title: 'แดชบอร์ดสถิติคดี', icon: '📊' },
+  suspects: { title: 'ประวัติผู้ต้องหา', icon: '👤' }
+};
+
+App.applyTheme = function (theme) {
+  App.state.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem(App.STORAGE_KEYS.THEME, theme); } catch {}
+  if (App.state.activeTab === 'dashboard') App.dashboard.render();
+};
+
+App.toggleTheme = function () {
+  App.applyTheme(App.state.theme === 'dark' ? 'light' : 'dark');
+};
+
+App.updateTotalBadge = function () {
+  const badge = document.getElementById('total-cases-badge');
+  if (!badge) return;
+  badge.textContent = `รวม ${App.state.cases.length} คดี`;
+  // แสดงเฉพาะหน้าแท็บทะเบียนคดีเท่านั้น
+  badge.classList.toggle('hidden', App.state.activeTab !== 'registry');
+};
+
+App.switchTab = function (tabName) {
+  App.state.activeTab = tabName;
+
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+  const target = document.getElementById(`tab-${tabName}`);
+  if (target) target.classList.remove('hidden');
+
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabName);
+  });
+
+  const meta = App.TAB_META[tabName];
+  if (meta) {
+    document.getElementById('header-title').textContent = meta.title;
+    document.getElementById('header-icon').textContent = meta.icon;
+  }
+
+  App.updateTotalBadge();
+
+  if (tabName === 'incident') App.incident.render();
+  if (tabName === 'registry') App.registry.render();
+  if (tabName === 'dashboard') App.dashboard.render();
+  if (tabName === 'suspects') App.suspects.render();
+};
+
+App.openModal = function (title, html) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('app-modal').classList.remove('hidden');
+};
+
+App.closeModal = function () {
+  document.getElementById('app-modal').classList.add('hidden');
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  App.loadData();
+  App.applyTheme(App.state.theme);
+  App.switchTab('incident');
+
+  // ปิด Modal เมื่อคลิกพื้นหลัง
+  document.getElementById('app-modal').addEventListener('click', e => {
+    if (e.target.id === 'app-modal') App.closeModal();
+  });
+});
