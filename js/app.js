@@ -1,19 +1,19 @@
 App.TAB_META = {
   incident: {
     title: 'บันทึกเหตุใหม่',
-    icon: '<svg class="w-5 h-5 icon-3d"><use href="#ico-3d-incident"/></svg>'
+    icon: '<img src="./icon-incident.png" alt="บันทึกเหตุใหม่" class="w-5 h-5 object-contain icon-3d" />'
   },
   registry: {
     title: 'ทะเบียนคดี & แฟ้มประวัติ',
-    icon: '<svg class="w-5 h-5 icon-3d"><use href="#ico-3d-registry"/></svg>'
+    icon: '<img src="./icon-registry.png" alt="ทะเบียนคดี" class="w-5 h-5 object-contain icon-3d" />'
   },
   dashboard: {
     title: 'แดชบอร์ดสถิติคดี',
-    icon: '<svg class="w-5 h-5 icon-3d"><use href="#ico-3d-dashboard"/></svg>'
+    icon: '<img src="./icon-dashboard.png" alt="แดชบอร์ด" class="w-5 h-5 object-contain icon-3d" />'
   },
   suspects: {
     title: 'ประวัติผู้ต้องหา',
-    icon: '<svg class="w-5 h-5 icon-3d"><use href="#ico-3d-suspects"/></svg>'
+    icon: '<img src="./icon-suspects.png" alt="ประวัติผู้ต้องหา" class="w-5 h-5 object-contain icon-3d" />'
   }
 };
 App.applyTheme = function (theme) {
