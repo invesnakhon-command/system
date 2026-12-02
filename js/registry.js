@@ -166,8 +166,9 @@ for (let d = 1; d <= daysInMonth; d++) {
                         <span class="font-bold text-sm">${App.escapeHtml(c.type)}</span>
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border app-border">${App.escapeHtml(c.status)}</span>
                       </div>
-                      <div class="text-xs app-muted">🎯 ${App.escapeHtml(App.formatAddress(c.location))}</div>
+                    <div class="text-xs app-muted">🎯 ${App.escapeHtml(App.formatAddress(c.location))}</div>
                       <div class="text-xs">🧑 ผู้เสียหาย: ${App.escapeHtml(c.victim?.name || '-')} | 👮 เวรสืบสวน: ${App.escapeHtml(c.detective || '-')}</div>
+                      ${c.folder === '111' ? `<div class="text-xs text-amber-400 truncate">📦 ทรัพย์สินที่สูญหาย: ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>` : ''}
                       <div class="text-[11px] app-muted">⏰ เหตุเกิด: ${App.formatThaiDate(c.incidentDate, true)} ${c.incidentTime || '-'} น. • 📹 ${c.cctv}</div>
                     </div>
 
