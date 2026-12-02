@@ -637,9 +637,8 @@ border: none !important;
 
 .nav-btn-mobile.active .icon-3d,
 .nav-btn-mobile.active > svg {
-  transform: translateY(0px) scale(1.32) !important;
+  transform: translateY(-1px) scale(1.18) !important;
 }
-
 /* สีพื้นหลังเมื่อกดเลือก (ธีมมืด - ไม่มีกรอบ) */
 .nav-btn-mobile[data-tab="incident"].active {
   background: linear-gradient(180deg, rgba(245, 158, 11, 0.32) 0%, rgba(245, 158, 11, 0.14) 100%) !important;
