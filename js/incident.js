@@ -5,6 +5,7 @@ App.incident = (function () {
     return {
       savedId: null,
       isSaved: false,
+      is241: false,
       type: '',
       incidentDate: today,
       incidentTime: '',
@@ -61,10 +62,10 @@ const forms = {
 function buildLinePreview(folder) {
     const f = forms[folder];
     const lines = [];
-    if (folder !== '231') {
+   if (folder !== '231') {
       lines.push(`⛔ เหตุ : ${f.type || '-'}`);
     } else {
-      lines.push(`⛔ เหตุทำร้ายร่างกาย : ${f.type || '-'}`);
+      lines.push(`⛔ ${f.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย'} : ${f.type || '-'}`);
     }
     lines.push(`⏰ เหตุเกิด : ${f.incidentDate ? App.formatThaiDate(f.incidentDate, true) : '-'} ${f.incidentTime ? 'เวลา ' + f.incidentTime + ' น.' : ''}`.trim());
     lines.push(`🚨 รับแจ้ง : ${f.reportDate ? App.formatThaiDate(f.reportDate, true) : '-'} ${f.reportTime ? 'เวลา ' + f.reportTime + ' น.' : ''}`.trim());
@@ -145,11 +146,19 @@ function render() {
           </div>
 
           <div class="p-3 sm:p-4 app-surface ${folderBodyClass} flex flex-col gap-3">
-            <!-- 1. ประเภทเหตุ -->
+        <!-- 1. ประเภทเหตุ -->
             <div class="tone-dark ${accent}">
-              <label class="block font-bold text-sm mb-2">⛔ ${is231 ? 'เหตุทำร้ายร่างกาย' : 'เหตุ'} <span class="text-red-400">*</span></label>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <label class="font-bold text-sm">⛔ ${is231 ? (f.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย') : 'เหตุ'} <span class="text-red-400">*</span></label>
+                ${is231 ? `
+                  <button type="button" onclick="App.incident.toggle241()"
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold border whitespace-nowrap shrink-0 transition ${f.is241 ? 'bg-red-500 text-white border-red-500 shadow-sm' : 'bg-red-500/15 text-red-400 border-red-500/40 hover:bg-red-500/25'}">
+                    ${f.is241 ? '✓ เหตุ 241' : 'เหตุ 241'}
+                  </button>
+                ` : ''}
+              </div>
               <input type="text" class="field-input mb-2" value="${App.escapeHtml(f.type)}"
-                placeholder="${is231 ? 'กรอกเหตุทำร้ายร่างกาย หรือกดเลือกคำแนะนำ' : 'กรอกประเภทเหตุ หรือกดเลือกจากคำแนะนำ'}"
+                placeholder="${is231 ? (f.is241 ? 'กรอกเหตุฆ่าผู้อื่น หรือกดเลือกคำแนะนำ' : 'กรอกเหตุทำร้ายร่างกาย หรือกดเลือกคำแนะนำ') : 'กรอกประเภทเหตุ หรือกดเลือกจากคำแนะนำ'}"
                 oninput="App.incident.updateField('type', this.value)" />
              <div class="flex flex-wrap gap-1.5 items-center">
                 <span class="text-xs app-muted">คำแนะนำด่วน:</span>
@@ -465,6 +474,12 @@ function render() {
       forms[App.state.activeFolder].isSaved = false;
       render();
     },
+   toggle241() {
+      const f = forms[App.state.activeFolder];
+      f.is241 = !f.is241;
+      f.isSaved = false;
+      render();
+    },
     toggleUnknownSuspect() {
       const f = forms[App.state.activeFolder];
       f.unknownSuspect = !f.unknownSuspect;
@@ -484,9 +499,10 @@ function render() {
         return;
       }
 
-      const payload = {
+     const payload = {
         id: f.savedId || ('case-' + Date.now()),
         folder,
+        is241: folder === '231' ? !!f.is241 : false,
         type: f.type.trim(),
         status: 'อยู่ระหว่างสืบสวน',
         incidentDate: f.incidentDate,
