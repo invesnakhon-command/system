@@ -45,25 +45,14 @@ App.dashboard = (function () {
 
     container.innerHTML = `
       <div class="space-y-4">
-        <!-- แถบตัวกรองแบบทันสมัย -->
-        <div class="dash-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${folderPills.map(p => `
-              <button type="button" onclick="App.dashboard.setFilter('folder', '${p.val}')"
-                class="dash-pill ${filters.folder === p.val ? p.activeClass : ''}">
-                ${p.label}
-              </button>
-            `).join('')}
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs app-muted shrink-0">สถานะ:</span>
-            <select class="field-input !w-auto !py-1.5 text-xs font-semibold" onchange="App.dashboard.setFilter('status', this.value)">
-              <option value="all" ${filters.status === 'all' ? 'selected' : ''}>ทุกสถานะ</option>
-              <option value="อยู่ระหว่างสืบสวน" ${filters.status === 'อยู่ระหว่างสืบสวน' ? 'selected' : ''}>อยู่ระหว่างสืบสวน</option>
-              <option value="จับกุมแล้ว" ${filters.status === 'จับกุมแล้ว' ? 'selected' : ''}>จับกุมแล้ว</option>
-              <option value="ปิดคดี" ${filters.status === 'ปิดคดี' ? 'selected' : ''}>ปิดคดี</option>
-            </select>
-          </div>
+      <!-- แถบตัวกรองแบบทันสมัย -->
+        <div class="dash-card flex flex-wrap items-center gap-1.5">
+          ${folderPills.map(p => `
+            <button type="button" onclick="App.dashboard.setFilter('folder', '${p.val}')"
+              class="dash-pill ${filters.folder === p.val ? p.activeClass : ''}">
+              ${p.label}
+            </button>
+          `).join('')}
         </div>
 
         <!-- การ์ดสรุปคดีรับแจ้งทั้งหมด (Hero Card) -->
@@ -95,13 +84,9 @@ App.dashboard = (function () {
                 <span class="text-[11px] font-semibold text-red-400">เหตุ 231</span>
                 <span class="text-sm font-extrabold">${count231}</span>
               </div>
-              <div class="px-3 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between sm:justify-start gap-2">
+             <div class="px-3 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between sm:justify-start gap-2">
                 <span class="text-[11px] font-semibold text-emerald-400">อนาจาร</span>
                 <span class="text-sm font-extrabold">${countAnajan}</span>
-              </div>
-              <div class="px-3 py-2 rounded-xl border app-border bg-slate-500/10 flex items-center justify-between sm:justify-start gap-2">
-                <span class="text-[11px] font-semibold app-muted">สืบสวน / ปิดแล้ว</span>
-                <span class="text-sm font-extrabold"><span class="text-sky-400">${activeCount}</span> / <span class="text-emerald-400">${solvedCount}</span></span>
               </div>
             </div>
           </div>
@@ -109,29 +94,19 @@ App.dashboard = (function () {
 
         <!-- กราฟ 4 รูปแบบ -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="dash-card">
+       <div class="dash-card lg:col-span-2">
             <div class="flex items-center justify-between mb-3">
               <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-blue-500/20 text-blue-400">01</span>
-                <span class="font-bold text-sm">สัดส่วนประเภทคดี</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-500/20 text-amber-400">03</span>
+                <span class="font-bold text-sm">อันดับพื้นที่เสี่ยงรายตำบล</span>
               </div>
-              <span class="text-[11px] app-muted">${total} คดี</span>
+              <span class="text-[11px] app-muted">Top 6</span>
             </div>
             <div class="h-60 relative">
-              ${total ? `<canvas id="chart-type"></canvas>` : `<div class="h-full flex items-center justify-center text-xs app-muted">ยังไม่มีข้อมูลคดีตามเงื่อนไข</div>`}
+              ${total ? `<canvas id="chart-tambon"></canvas>` : `<div class="h-full flex items-center justify-center text-xs app-muted">ยังไม่มีข้อมูลพื้นที่</div>`}
             </div>
           </div>
-
-          <div class="dash-card">
-            <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-sky-500/20 text-sky-400">02</span>
-                <span class="font-bold text-sm">ช่วงเวลาเกิดเหตุ (4 ช่วงเวรสายตรวจ)</span>
-              </div>
-            </div>
-            <div class="h-60 relative"><canvas id="chart-shift"></canvas></div>
-          </div>
-
+        </div>
           <div class="dash-card">
             <div class="flex items-center justify-between mb-3">
               <div class="flex items-center gap-2">
