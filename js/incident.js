@@ -98,10 +98,11 @@ lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
         lines.push(`🔍 สภาพศพ : ${f.bodyCondition || '-'}`);
       }
       const validWit = f.witnesses.filter(w => w.name.trim() || w.contact.trim());
+    const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim() || (s.vehicle || '').trim());
       if (validSus.length) {
         lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${validSus.map(s => `${s.name.trim() || 'ไม่ทราบชื่อ'}${s.age.trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`).join(', ')}`);
       }
-   } else {
+    } else {
       const validInj = f.injuries.map(s => s.trim()).filter(Boolean);
       lines.push(`🩹 ${f.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ'} :`);
       if (validInj.length) validInj.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
