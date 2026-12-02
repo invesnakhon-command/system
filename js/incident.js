@@ -137,11 +137,11 @@ function render() {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- คอลัมน์ซ้าย: ฟอร์มบันทึก -->
         <div class="lg:col-span-7 min-w-0">
-      <!-- หัวแฟ้ม 111 / 231 / อนาจาร -->
-          <div class="flex items-end gap-1.5 flex-wrap">
-            <button onclick="App.incident.switchFolder('111')" class="folder-tab inline-flex items-center gap-1.5 ${is111 ? 'active-111' : ''}"><span class="text-[1.1rem] leading-none">🪎</span><span>เหตุ 111</span></button>
-            <button onclick="App.incident.switchFolder('231')" class="folder-tab inline-flex items-center gap-1.5 ${is231 ? 'active-231' : ''}"><span class="text-[1.1rem] leading-none">⚔️</span><span>เหตุ 231</span></button>
-            <button onclick="App.incident.switchFolder('อนาจาร')" class="folder-tab inline-flex items-center gap-1.5 ${isAnajan ? 'active-anajan' : ''}"><span class="text-[1.1rem] leading-none">🙅‍♀️</span><span>เหตุ อนาจาร</span></button>
+     <!-- หัวแฟ้ม 111 / 231 / อนาจาร -->
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="App.incident.switchFolder('111')" class="folder-tab flex items-center justify-center gap-1 whitespace-nowrap ${is111 ? 'active-111' : ''}"><span class="text-[1.05rem] leading-none">🪎</span><span>เหตุ 111</span></button>
+            <button onclick="App.incident.switchFolder('231')" class="folder-tab flex items-center justify-center gap-1 whitespace-nowrap ${is231 ? 'active-231' : ''}"><span class="text-[1.05rem] leading-none">⚔️</span><span>เหตุ 231</span></button>
+            <button onclick="App.incident.switchFolder('อนาจาร')" class="folder-tab flex items-center justify-center gap-1 whitespace-nowrap ${isAnajan ? 'active-anajan' : ''}"><span class="text-[1.05rem] leading-none">🙅‍♀️</span><span>เหตุ อนาจาร</span></button>
           </div>
 
           <div class="p-3 sm:p-4 app-surface ${folderBodyClass} flex flex-col gap-3">
