@@ -345,6 +345,18 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   color: #0369a1 !important;
 }
 
+[data-theme="light"] .text-indigo-300,
+[data-theme="light"] .text-indigo-400 {
+  color: #3730a3 !important;
+  font-weight: 600;
+}
+
+[data-theme="light"] .border-indigo-400\/40,
+[data-theme="light"] .border-indigo-500\/40 {
+  border-color: #6366f1 !important;
+  background-color: #eef2ff !important;
+}
+
 [data-theme="light"] .border-amber-500\/40 {
   border-color: #d97706 !important;
   background-color: #fffbeb;
