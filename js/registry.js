@@ -68,9 +68,9 @@ for (let d = 1; d <= daysInMonth; d++) {
           <button type="button" onclick="App.registry.toggleMonthPicker()" class="flex items-center gap-2.5 text-left rounded-xl p-1 -m-1 hover:bg-slate-500/10 transition">
             <div class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-base shrink-0">📅</div>
             <div>
-              <div class="font-extrabold text-base leading-tight flex items-center gap-1">
+            <div class="font-extrabold text-base leading-tight flex items-center gap-1.5">
                 <span>${App.THAI_MONTHS[month]} ${year + 543}</span>
-                <span class="text-xs text-amber-400">${showMonthPicker ? '▴' : '▾'}</span>
+                <span class="text-xl leading-none text-amber-400">${showMonthPicker ? '▴' : '▾'}</span>
               </div>
               <div class="text-[11px] app-muted">${showMonthPicker ? 'เลือกเดือนที่ต้องการดูข้อมูล' : 'แตะที่นี่เพื่อเลือกเดือนทั้งปี'}</div>
             </div>
