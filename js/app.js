@@ -53,12 +53,13 @@ const meta = App.TAB_META[tabName];
   }
   App.updateTotalBadge();
 
-  if (tabName === 'incident') App.incident.render();
+ if (tabName === 'incident') App.incident.render();
   if (tabName === 'registry') App.registry.render();
   if (tabName === 'dashboard') App.dashboard.render();
   if (tabName === 'suspects') App.suspects.render();
-};
 
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
 App.openModal = function (title, html) {
   document.getElementById('modal-title').textContent = title;
   document.getElementById('modal-body').innerHTML = html;
