@@ -206,13 +206,13 @@ for (let d = 1; d <= daysInMonth; d++) {
           <div class="sm:col-span-2"><b>🎯 สถานที่:</b> ${App.escapeHtml(App.formatAddress(c.location))}</div>
           <div><b>👮 พงส.:</b> ${App.escapeHtml(c.investigator || '-')}</div>
           <div><b>🕵️ เวรสืบสวน:</b> ${App.escapeHtml(c.detective || '-')}</div>
-          <div class="sm:col-span-2"><b>🧑 ผู้เสียหาย:</b> ${App.escapeHtml(c.victim?.name || '-')} ${c.victim?.phone ? `(โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
+         <div class="sm:col-span-2"><b>🧑 ${c.folder === '231' && c.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}:</b> ${App.escapeHtml(c.victim?.name || '-')} ${c.victim?.phone ? `(โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
           <div class="sm:col-span-2"><b>🏠 ที่อยู่:</b> ${App.escapeHtml(App.formatAddress(c.victim?.address))}</div>
     ${c.folder === '111'
             ? `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>`
             : c.folder === 'อนาจาร'
               ? `<div class="sm:col-span-2"><b>🩹 ได้รับบาดเจ็บ/เสียหาย:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`
-              : `<div class="sm:col-span-2"><b>🩹 บาดเจ็บ:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
+              : `<div class="sm:col-span-2"><b>🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'บาดเจ็บ'}:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
           <div class="sm:col-span-2"><b>🚷 พฤติการณ์:</b> ${App.escapeHtml(c.details || '-')}</div>
           <div class="sm:col-span-2"><b>📹 กล้อง CCTV:</b> ${App.escapeHtml(c.cctv)} ${c.cctvNote ? `(${App.escapeHtml(c.cctvNote)})` : ''}</div>
         </div>
@@ -280,8 +280,8 @@ for (let d = 1; d <= daysInMonth; d++) {
         `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`,
     `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
         `👮 พงส. : ${c.investigator || '-'}`,
-        `🕵️ เวรสืบสวน : ${c.detective || '-'}`,
-        `🧑 ผู้เสียหาย : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${c.victim?.phone ? ` โทร ${c.victim.phone}` : ''}`,
+      `🕵️ เวรสืบสวน : ${c.detective || '-'}`,
+        `🧑 ${c.folder === '231' && c.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${c.victim?.phone ? ` โทร ${c.victim.phone}` : ''}`,
         `🏠 ที่อยู่ : ${App.formatAddress(c.victim?.address)}`
       ];
      if (c.folder !== '231') {
@@ -296,15 +296,23 @@ for (let d = 1; d <= daysInMonth; d++) {
           const sus = validSus.map(s => `${(s.name || '').trim() || 'ไม่ทราบชื่อ'}${(s.age || '').trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`).join(', ');
           lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${sus}`);
         }
-      } else {
-        lines.push(`🩹 ได้รับบาดเจ็บ บริเวณ : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
+     } else {
+        lines.push(`🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ'} : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
         if (c.unknownSuspect) {
           lines.push(`👤 ผู้ก่อเหตุ : ไม่รู้ตัวผู้ก่อเหตุ`);
         } else {
-          const validSus = (c.suspects || []).filter(s => (s.name || '').trim() || (s.age || '').trim() || (s.weapon || '').trim());
+          const validSus = (c.suspects || [])
+            .map(s => {
+              const parts = [];
+              if ((s.name || '').trim()) parts.push(s.name.trim());
+              if ((s.age || '').trim()) parts.push(`อายุ ${s.age.trim()} ปี`);
+              if ((s.weapon || '').trim()) parts.push(`อาวุธ: ${s.weapon.trim()}`);
+              if ((s.vehicle || '').trim()) parts.push(`ยานพาหนะ: ${s.vehicle.trim()}`);
+              return parts.join(' ');
+            })
+            .filter(Boolean);
           if (validSus.length) {
-            const sus = validSus.map(s => `${(s.name || '').trim() || 'ไม่ทราบชื่อ'}${(s.age || '').trim() ? ` อายุ ${s.age.trim()} ปี` : ''}${(s.weapon || '').trim() ? ` อาวุธ: ${s.weapon.trim()}` : ''}`).join(' / ');
-            lines.push(`👤 ผู้ก่อเหตุ : ${sus}`);
+            lines.push(`👤 ผู้ก่อเหตุ : ${validSus.join(' / ')}`);
           }
         }
         lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
