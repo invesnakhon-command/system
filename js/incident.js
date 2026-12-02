@@ -71,8 +71,8 @@ function buildLinePreview(folder) {
     lines.push(`🚨 รับแจ้ง : ${f.reportDate ? App.formatThaiDate(f.reportDate, true) : '-'} ${f.reportTime ? 'เวลา ' + f.reportTime + ' น.' : ''}`.trim());
   lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
     lines.push(`👮 พงส. : ${f.investigator || '-'}`);
-    lines.push(`🕵️ เวรสืบสวน : ${f.detective || '-'}`);
-    lines.push(`🧑 ผู้เสียหาย : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
+   lines.push(`🕵️ เวรสืบสวน : ${f.detective || '-'}`);
+    lines.push(`🧑 ${folder === '231' && f.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
     lines.push(`🏠 ที่อยู่ : ${App.formatAddress(f.victim.address)}`);
 
    if (folder !== '231') {
@@ -92,17 +92,26 @@ function buildLinePreview(folder) {
       if (validSus.length) {
         lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${validSus.map(s => `${s.name.trim() || 'ไม่ทราบชื่อ'}${s.age.trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`).join(', ')}`);
       }
-    } else {
+   } else {
       const validInj = f.injuries.map(s => s.trim()).filter(Boolean);
-      lines.push(`🩹 ได้รับบาดเจ็บ บริเวณ :`);
+      lines.push(`🩹 ${f.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ'} :`);
       if (validInj.length) validInj.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
       else lines.push('   -');
       if (f.unknownSuspect) {
         lines.push(`👤 ผู้ก่อเหตุ : ไม่รู้ตัวผู้ก่อเหตุ`);
       } else {
-        const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim());
+        const validSus = f.suspects
+          .map(s => {
+            const parts = [];
+            if ((s.name || '').trim()) parts.push(s.name.trim());
+            if ((s.age || '').trim()) parts.push(`อายุ ${s.age.trim()} ปี`);
+            if ((s.weapon || '').trim()) parts.push(`อาวุธ: ${s.weapon.trim()}`);
+            if ((s.vehicle || '').trim()) parts.push(`ยานพาหนะ: ${s.vehicle.trim()}`);
+            return parts.join(' ');
+          })
+          .filter(Boolean);
         if (validSus.length) {
-          lines.push(`👤 ผู้ก่อเหตุ : ${validSus.map(s => `${s.name.trim() || 'ไม่ทราบชื่อ'}${s.age.trim() ? ` อายุ ${s.age.trim()} ปี` : ''}${s.weapon.trim() ? ` อาวุธ: ${s.weapon.trim()}` : ''}`).join(' / ')}`);
+          lines.push(`👤 ผู้ก่อเหตุ : ${validSus.join(' / ')}`);
         }
       }
       lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
@@ -212,13 +221,13 @@ function render() {
               <input type="text" class="field-input" value="${App.escapeHtml(f.detective)}" placeholder="เช่น ด.ต.ธีรยุทธฯ" oninput="App.incident.updateField('detective', this.value)" />
             </div>
 
-            <!-- 5. ผู้เสียหาย -->
+          <!-- 5. ผู้เสียหาย / ผู้เสียชีวิต -->
             <div class="tone-dark ${accent} space-y-2.5">
-              <div class="font-bold text-sm">🧑 ผู้เสียหาย</div>
+              <div class="font-bold text-sm">🧑 ${is231 && f.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}</div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] app-muted mb-1">ชื่อ - สกุล</label>
-                  <input type="text" class="field-input" value="${App.escapeHtml(f.victim.name)}" placeholder="ชื่อ-สกุล ผู้เสียหาย" oninput="App.incident.updateVictim('name', this.value)" />
+                  <input type="text" class="field-input" value="${App.escapeHtml(f.victim.name)}" placeholder="ชื่อ-สกุล ${is231 && f.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}" oninput="App.incident.updateVictim('name', this.value)" />
                 </div>
                 <div>
                   <label class="block text-[11px] app-muted mb-1">อายุ (ปี)</label>
@@ -301,16 +310,16 @@ function render() {
                 <input type="text" class="field-input" value="${App.escapeHtml(f.cctvNote)}" placeholder="รายละเอียดเพิ่มเติมเกี่ยวกับกล้อง..." oninput="App.incident.updateField('cctvNote', this.value)" />
               </div>
             ` : `
-           <!-- 6 (231). บาดเจ็บ -->
+         <!-- 6 (231/241). บาดเจ็บ / พบบาดแผล -->
               <div class="tone-light ${accent} space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="font-bold text-sm">🩹 ได้รับบาดเจ็บ บริเวณ</div>
+                  <div class="font-bold text-sm">🩹 ${f.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ'}</div>
                   <button type="button" onclick="App.incident.addRow('injuries')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
                 </div>
                 ${f.injuries.map((inj, i) => `
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="text-xs font-bold text-red-400 w-5 shrink-0">${i + 1}.</span>
-                    <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(inj)}" placeholder="บริเวณที่บาดเจ็บ ${i + 1}..." oninput="App.incident.updateArray('injuries', ${i}, this.value)" />
+                    <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(inj)}" placeholder="${f.is241 ? 'บริเวณที่พบบาดแผล' : 'บริเวณที่บาดเจ็บ'} ${i + 1}..." oninput="App.incident.updateArray('injuries', ${i}, this.value)" />
                     ${f.injuries.length > 1 ? `<button type="button" onclick="App.incident.removeRow('injuries', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
                   </div>
                 `).join('')}
@@ -334,7 +343,8 @@ function render() {
                           <input type="text" class="field-input w-20 shrink-0" value="${App.escapeHtml(s.age)}" placeholder="อายุ (ปี)" oninput="App.incident.updateRow('suspects', ${i}, 'age', this.value)" />
                           ${f.suspects.length > 1 ? `<button type="button" onclick="App.incident.removeRow('suspects', ${i})" class="px-2 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
                         </div>
-                        <input type="text" class="field-input" value="${App.escapeHtml(s.weapon)}" placeholder="อาวุธที่ใช้ก่อเหตุ" oninput="App.incident.updateRow('suspects', ${i}, 'weapon', this.value)" />
+                      <input type="text" class="field-input" value="${App.escapeHtml(s.weapon)}" placeholder="อาวุธที่ใช้ก่อเหตุ" oninput="App.incident.updateRow('suspects', ${i}, 'weapon', this.value)" />
+                        <input type="text" class="field-input" value="${App.escapeHtml(s.vehicle || '')}" placeholder="ยานพาหนะ (เช่น จยย. เวฟ สีดำ ทะเบียน...)" oninput="App.incident.updateRow('suspects', ${i}, 'vehicle', this.value)" />
                       </div>
                     `).join('')}
                     <button type="button" onclick="App.incident.addRow('suspects')" class="w-full py-1.5 rounded-lg text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/30">+ เพิ่มผู้ก่อเหตุ</button>
