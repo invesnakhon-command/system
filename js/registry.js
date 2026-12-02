@@ -275,7 +275,7 @@ for (let d = 1; d <= daysInMonth; d++) {
       const c = App.state.cases.find(x => x.id === id);
       if (!c) return;
       const lines = [
-        `⛔ ${c.folder !== '231' ? 'เหตุ' : 'เหตุทำร้ายร่างกาย'} : ${c.type || '-'}`,
+        `⛔ ${c.folder !== '231' ? 'เหตุ' : (c.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย')} : ${c.type || '-'}`,
         `⏰ เหตุเกิด : ${App.formatThaiDate(c.incidentDate, true)}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''}`,
         `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`,
     `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
