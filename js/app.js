@@ -58,7 +58,11 @@ const meta = App.TAB_META[tabName];
   if (tabName === 'dashboard') App.dashboard.render();
   if (tabName === 'suspects') App.suspects.render();
 
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+ setTimeout(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, 10);
 };
 App.openModal = function (title, html) {
   document.getElementById('modal-title').textContent = title;
