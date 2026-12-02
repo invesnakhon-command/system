@@ -53,8 +53,11 @@ const meta = App.TAB_META[tabName];
   }
   App.updateTotalBadge();
 
- if (tabName === 'incident') App.incident.render();
-  if (tabName === 'registry') App.registry.render();
+if (tabName === 'incident') App.incident.render();
+  if (tabName === 'registry') {
+    App.registry.resetToCurrentMonth();
+    App.registry.render();
+  }
   if (tabName === 'dashboard') App.dashboard.render();
   if (tabName === 'suspects') App.suspects.render();
 
