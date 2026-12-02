@@ -1,6 +1,7 @@
 App.registry = (function () {
-  const filters = { query: '', folder: 'all', status: 'all', cctv: 'all' };
+const filters = { query: '', folder: 'all', status: 'all', cctv: 'all' };
   let confirmDeleteId = null;
+  let showMonthPicker = false;
 
   function getFilteredCases() {
     return App.state.cases.filter(c => {
@@ -56,17 +57,24 @@ for (let d = 1; d <= daysInMonth; d++) {
       `;
     }
 
+  const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+
     return `
       <div class="cal-card space-y-3">
-        <!-- หัวปฏิทิน -->
+        <!-- หัวปฏิทิน (กดเพื่อเลือกเดือนทั้งปี) -->
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
+          <button type="button" onclick="App.registry.toggleMonthPicker()" class="flex items-center gap-2.5 text-left rounded-xl p-1 -m-1 hover:bg-slate-500/10 transition">
             <div class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-base shrink-0">📅</div>
             <div>
-              <div class="font-extrabold text-base leading-tight">${App.THAI_MONTHS[month]} ${year + 543}</div>
-              <div class="text-[11px] app-muted">แตะวันที่เพื่อดูเหตุของวันนั้น</div>
+              <div class="font-extrabold text-base leading-tight flex items-center gap-1">
+                <span>${App.THAI_MONTHS[month]} ${year + 543}</span>
+                <span class="text-xs text-amber-400">${showMonthPicker ? '▴' : '▾'}</span>
+              </div>
+              <div class="text-[11px] app-muted">${showMonthPicker ? 'เลือกเดือนที่ต้องการดูข้อมูล' : 'แตะที่นี่เพื่อเลือกเดือนทั้งปี'}</div>
             </div>
-          </div>
+          </button>
           <div class="inline-flex items-center gap-1 p-1 rounded-xl border app-border bg-slate-500/10">
             <button type="button" onclick="App.registry.changeMonth(-1)" class="w-7 h-7 rounded-lg hover:bg-slate-500/20 flex items-center justify-center text-xs font-bold">◀</button>
             <button type="button" onclick="App.registry.goToday()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-400 text-xs font-bold">วันนี้</button>
@@ -74,14 +82,40 @@ for (let d = 1; d <= daysInMonth; d++) {
           </div>
         </div>
 
-        <!-- หัวตารางวัน -->
-        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold app-muted pt-1">
-          <div class="text-red-400">อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div class="text-blue-400">ส</div>
-        </div>
+        ${showMonthPicker ? `
+          <!-- หน้าต่างเลือกเดือนทั้งปี (12 เดือน) -->
+          <div class="p-3 rounded-xl border app-border bg-slate-500/5 space-y-3">
+            <div class="flex items-center justify-between">
+              <button type="button" onclick="App.registry.changeYear(-1)" class="px-3 py-1 rounded-lg border app-border hover:bg-slate-500/20 text-xs font-bold">◀ ${year + 542}</button>
+              <span class="font-extrabold text-sm text-amber-400">พ.ศ. ${year + 543}</span>
+              <button type="button" onclick="App.registry.changeYear(1)" class="px-3 py-1 rounded-lg border app-border hover:bg-slate-500/20 text-xs font-bold">${year + 544} ▶</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${App.THAI_MONTHS.map((mName, idx) => {
+                const isActive = idx === month;
+                const isNow = year === curYear && idx === curMonth;
+                return `
+                  <button type="button" onclick="App.registry.selectMonth(${idx})"
+                    class="py-2 px-1 rounded-xl text-xs font-bold border transition ${isActive
+                      ? 'bg-amber-500 text-slate-950 border-amber-500'
+                      : isNow
+                        ? 'border-blue-500 text-blue-400 bg-blue-500/10'
+                        : 'app-border hover:border-amber-500/50'}">
+                    ${mName}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : `
+          <!-- หัวตารางวัน -->
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold app-muted pt-1">
+            <div class="text-red-400">อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div class="text-blue-400">ส</div>
+          </div>
 
-        <!-- ตารางวันที่ -->
-        <div class="grid grid-cols-7 gap-1.5">${cells}</div>
-
+          <!-- ตารางวันที่ -->
+          <div class="grid grid-cols-7 gap-1.5">${cells}</div>
+        `}
         <!-- คำอธิบายสัญลักษณ์ -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t app-border text-[11px] app-muted">
           <div class="flex flex-wrap items-center gap-2">
@@ -231,16 +265,35 @@ for (let d = 1; d <= daysInMonth; d++) {
   return {
     render,
     openModal,
+   toggleMonthPicker() {
+      showMonthPicker = !showMonthPicker;
+      render();
+    },
+    changeYear(delta) {
+      App.state.calYear += delta;
+      render();
+    },
+    selectMonth(mIdx) {
+      App.state.calMonth = mIdx;
+      showMonthPicker = false;
+      render();
+    },
+    resetToCurrentMonth() {
+      const now = new Date();
+      App.state.calYear = now.getFullYear();
+      App.state.calMonth = now.getMonth();
+      App.state.selectedDate = null;
+      showMonthPicker = false;
+    },
     changeMonth(delta) {
+      showMonthPicker = false;
       App.state.calMonth += delta;
       if (App.state.calMonth < 0) { App.state.calMonth = 11; App.state.calYear--; }
       if (App.state.calMonth > 11) { App.state.calMonth = 0; App.state.calYear++; }
       render();
     },
     goToday() {
-      const now = new Date();
-      App.state.calYear = now.getFullYear();
-      App.state.calMonth = now.getMonth();
+      this.resetToCurrentMonth();
       render();
     },
     selectDate(iso) {
