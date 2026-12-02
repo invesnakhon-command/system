@@ -206,11 +206,11 @@ for (let d = 1; d <= daysInMonth; d++) {
                       <div class="text-[11px] app-muted">⏰ เหตุเกิด: ${App.formatThaiDate(c.incidentDate, true)} ${c.incidentTime || '-'} น. • 📹 ${c.cctv}</div>
                     </div>
 
-                    <!-- กล่องเวลารับแจ้งเหตุชัดเจน -->
-                    <div class="sm:w-36 shrink-0 rounded-xl p-2.5 bg-rose-500/15 border border-rose-500/40 flex flex-row sm:flex-col items-center justify-between sm:justify-center text-center">
+                   <!-- กล่องวันเวลารับแจ้งเหตุชัดเจน -->
+                    <div class="sm:w-36 shrink-0 rounded-xl p-2.5 bg-rose-500/15 border border-rose-500/40 flex flex-row sm:flex-col items-center justify-between sm:justify-center text-center gap-1">
                       <div class="text-[11px] font-bold text-rose-400">🚨 รับแจ้งเหตุ</div>
-                      <div class="text-base font-extrabold text-rose-300">${c.reportTime || '--:--'} น.</div>
-                      <div class="text-[11px] app-muted">${App.formatThaiDate(c.reportDate, true)}</div>
+                      <div class="text-base font-extrabold text-rose-300">${App.formatThaiDate(c.reportDate, true)}</div>
+                      <div class="text-xs font-semibold app-muted">${c.reportTime || '--:--'} น.</div>
                     </div>
                   </div>
                 `).join('')}
