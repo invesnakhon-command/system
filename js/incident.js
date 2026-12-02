@@ -19,7 +19,7 @@ App.incident = (function () {
         address: { house: '', road: '', soi: '', moo: '', tambon: '', amphoe: 'เมือง', province: 'นครศรีธรรมราช' }
       },
       finder: { name: '', age: '', address: '', phone: '' },
-      items: ['', '', '', '', ''],
+      items: ['', '', '']
       injuries: ['', '', ''],
       details: '',
       bodyCondition: '',
