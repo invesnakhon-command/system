@@ -161,19 +161,13 @@ for (let d = 1; d <= daysInMonth; d++) {
 
         <!-- ค้นหาและตัวกรอง -->
        <!-- ค้นหาและตัวกรอง -->
-        <div class="tone-light accent-blue grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+   <div class="tone-light accent-blue grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input id="registry-search-input" type="text" class="field-input" value="${App.escapeHtml(filters.query)}" placeholder="🔍 ค้นหาคดี, ผู้เสียหาย, ตำบล, เจ้าหน้าที่..." oninput="App.registry.setFilter('query', this.value)" />
          <select class="field-input" onchange="App.registry.setFilter('folder', this.value)">
             <option value="all" ${filters.folder === 'all' ? 'selected' : ''}>ทุกแฟ้มคดี</option>
             <option value="111" ${filters.folder === '111' ? 'selected' : ''}>📁 เหตุ 111</option>
             <option value="231" ${filters.folder === '231' ? 'selected' : ''}>📁 เหตุ 231</option>
             <option value="อนาจาร" ${filters.folder === 'อนาจาร' ? 'selected' : ''}>📁 เหตุ อนาจาร</option>
-          </select>
-          <select class="field-input" onchange="App.registry.setFilter('status', this.value)">
-            <option value="all" ${filters.status === 'all' ? 'selected' : ''}>ทุกสถานะ</option>
-            <option value="อยู่ระหว่างสืบสวน" ${filters.status === 'อยู่ระหว่างสืบสวน' ? 'selected' : ''}>อยู่ระหว่างสืบสวน</option>
-            <option value="จับกุมแล้ว" ${filters.status === 'จับกุมแล้ว' ? 'selected' : ''}>จับกุมแล้ว</option>
-            <option value="ปิดคดี" ${filters.status === 'ปิดคดี' ? 'selected' : ''}>ปิดคดี</option>
           </select>
           <select class="field-input" onchange="App.registry.setFilter('cctv', this.value)">
             <option value="all" ${filters.cctv === 'all' ? 'selected' : ''}>กล้อง CCTV ทั้งหมด</option>
@@ -195,10 +189,9 @@ for (let d = 1; d <= daysInMonth; d++) {
                   <div onclick="App.registry.openModal('${c.id}')"
                     class="${idx % 2 === 0 ? 'tone-dark' : 'tone-light'} ${c.folder === '111' ? 'accent-gold' : c.folder === '231' ? 'accent-red' : 'accent-green'} cursor-pointer hover:opacity-95 transition flex flex-col sm:flex-row gap-3 justify-between">
                     <div class="min-w-0 flex-1 space-y-1">
-                      <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
                         <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : c.folder === '231' ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">เหตุ ${c.folder}</span>
                         <span class="font-bold text-sm">${App.escapeHtml(c.type)}</span>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border app-border">${App.escapeHtml(c.status)}</span>
                       </div>
                     <div class="text-xs app-muted">🎯 ${App.escapeHtml(App.formatAddress(c.location))}</div>
                       <div class="text-xs">🧑 ผู้เสียหาย: ${App.escapeHtml(c.victim?.name || '-')} | 👮 เวรสืบสวน: ${App.escapeHtml(c.detective || '-')}</div>
@@ -229,11 +222,8 @@ for (let d = 1; d <= daysInMonth; d++) {
 
     const html = `
       <div class="space-y-3 text-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : c.folder === '231' ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">แฟ้มเหตุ ${c.folder} : ${App.escapeHtml(c.type)}</span>
-          <select class="field-input !w-auto text-xs font-bold" onchange="App.registry.updateStatus('${c.id}', this.value)">
-            ${['อยู่ระหว่างสืบสวน', 'จับกุมแล้ว', 'ปิดคดี'].map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-          </select>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs p-3 rounded-xl border app-border">
           <div><b>⏰ เหตุเกิด:</b> ${App.formatThaiDate(c.incidentDate, true)} ${c.incidentTime || '-'} น.</div>
