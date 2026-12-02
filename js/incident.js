@@ -19,7 +19,7 @@ App.incident = (function () {
         address: { house: '', road: '', soi: '', moo: '', tambon: '', amphoe: 'เมือง', province: 'นครศรีธรรมราช' }
       },
       finder: { name: '', age: '', address: '', phone: '' },
-      items: ['', '', '']
+      items: ['', '', '', '', ''],
       injuries: ['', '', ''],
       details: '',
       bodyCondition: '',
@@ -198,7 +198,7 @@ function render() {
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <input type="date" class="field-input" value="${f.incidentDate}" oninput="App.incident.updateField('incidentDate', this.value)" />
-                  <input type="text" inputmode="numeric" maxlength="5" placeholder="เช่น 14:30" class="field-input" value="${f.incidentTime}" oninput="App.incident.formatTimeInput(this);App.incident.updateField('incidentTime', this.value)" />
+                  <input type="time" class="field-input" value="${f.incidentTime}" oninput="App.incident.updateField('incidentTime', this.value)" />
                 </div>
               </div>
               <div>
@@ -208,7 +208,7 @@ function render() {
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <input type="date" class="field-input" value="${f.reportDate}" oninput="App.incident.updateField('reportDate', this.value)" />
-                  <input type="text" inputmode="numeric" maxlength="5" placeholder="เช่น 14:30" class="field-input" value="${f.reportTime}" oninput="App.incident.formatTimeInput(this);App.incident.updateField('reportTime', this.value)" />
+                  <input type="time" class="field-input" value="${f.reportTime}" oninput="App.incident.updateField('reportTime', this.value)" />
                 </div>
               </div>
             </div>
@@ -487,20 +487,8 @@ function render() {
       forms[App.state.activeFolder].type = val;
       forms[App.state.activeFolder].isSaved = false;
       render();
-   },
-  formatTimeInput(el) {
-    let digits = el.value.replace(/\D/g, '').slice(0, 4);
-    if (digits.length >= 3) {
-      let hh = digits.slice(0, 2);
-      let mm = digits.slice(2, 4);
-      if (parseInt(hh, 10) > 23) hh = '23';
-      if (mm.length === 2 && parseInt(mm, 10) > 59) mm = '59';
-      el.value = `${hh}:${mm}`;
-    } else {
-      el.value = digits;
-    }
-  },
-  setNow(kind) {
+    },
+    setNow(kind) {
       const f = forms[App.state.activeFolder];
       f[kind + 'Date'] = App.getTodayIso();
       f[kind + 'Time'] = App.getNowTime();
