@@ -33,8 +33,21 @@ App.dashboard = (function () {
     const workloadRows = Object.entries(workload).sort((a, b) => b[1] - a[1]);
     const maxWorkload = workloadRows.length ? workloadRows[0][1] : 1;
 
-    // จุดบอดกล้อง
+  // จุดบอดกล้อง
     const blindSpots = data.filter(c => c.cctv === 'ไม่มีกล้อง');
+
+    // อันดับพื้นที่เสี่ยงรายตำบล (Top 6)
+    const tambonCounts = {};
+    data.forEach(c => {
+      let loc = c.location;
+      if (typeof loc === 'string') {
+        try { loc = JSON.parse(loc); } catch { loc = {}; }
+      }
+      const t = (loc?.tambon || '').trim() || 'ไม่ระบุตำบล';
+      tambonCounts[t] = (tambonCounts[t] || 0) + 1;
+    });
+    const tambonRows = Object.entries(tambonCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const maxTambon = tambonRows.length ? tambonRows[0][1] : 1;
 
     const folderPills = [
       { val: 'all', label: 'ทั้งหมด', activeClass: 'active-all' },
@@ -96,14 +109,31 @@ App.dashboard = (function () {
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
        <div class="dash-card lg:col-span-2">
             <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-500/20 text-amber-400">03</span>
                 <span class="font-bold text-sm">อันดับพื้นที่เสี่ยงรายตำบล</span>
               </div>
               <span class="text-[11px] app-muted">Top 6</span>
             </div>
-            <div class="h-60 relative">
-              ${total ? `<canvas id="chart-tambon"></canvas>` : `<div class="h-full flex items-center justify-center text-xs app-muted">ยังไม่มีข้อมูลพื้นที่</div>`}
+            <div class="space-y-2.5 text-xs">
+              ${tambonRows.map(([tambon, cnt], idx) => {
+                const pct = Math.round((cnt / maxTambon) * 100);
+                const label = tambon === 'ไม่ระบุตำบล' ? tambon : `ต.${tambon}`;
+                return `
+                  <div class="p-2.5 rounded-xl border app-border space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-5 h-5 rounded-md text-[10px] font-extrabold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-500/20 app-muted'}">${idx + 1}</span>
+                        <span class="font-semibold truncate">${App.escapeHtml(label)}</span>
+                      </div>
+                      <span class="font-extrabold text-amber-400 shrink-0">${cnt} คดี</span>
+                    </div>
+                    <div class="dash-progress-track">
+                      <div class="dash-progress-fill" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('') || '<div class="text-center py-8 app-muted">ยังไม่มีข้อมูลพื้นที่</div>'}
             </div>
           </div>
         </div>
