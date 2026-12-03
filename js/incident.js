@@ -142,8 +142,8 @@ function buildLinePreview(folder) {
   lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
     lines.push(`👮 พงส. : ${f.investigator || '-'}`);
    lines.push(`🕵️ เวรสืบสวน : ${f.detective || '-'}`);
-   lines.push(`🧑 ${folder === '231' && f.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
-    lines.push(`🏠 ที่อยู่ : ${App.formatAddress(f.victim.address)}`);
+  const victimAddr = App.formatAddress(f.victim.address);
+    lines.push(`🧑 ${folder === '231' && f.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
     if (folder === '231' && f.is241) {
       lines.push(`👁️ ผู้พบศพ : ${f.finder.name || '-'}${f.finder.age ? ` อายุ ${f.finder.age} ปี` : ''}${f.finder.phone ? ` โทร ${f.finder.phone}` : ''}`);
       if (f.finder.address.trim()) lines.push(`🏠 ที่อยู่ผู้พบศพ : ${f.finder.address.trim()}`);
@@ -317,13 +317,13 @@ function render() {
                   <input type="number" class="field-input" value="${App.escapeHtml(f.victim.age)}" placeholder="อายุ" oninput="App.incident.updateVictim('age', this.value)" />
                 </div>
               </div>
+            <div class="pt-1 border-t app-border">
+                <div class="font-semibold text-xs mb-1.5">🏠 ที่อยู่</div>
+                ${renderAddressFields('victim', f.victim.address)}
+              </div>
               <div>
                 <label class="block text-[11px] app-muted mb-1">📞 เบอร์โทร</label>
                 <input type="tel" class="field-input" value="${App.escapeHtml(f.victim.phone)}" placeholder="08x-xxx-xxxx" oninput="App.incident.updateVictim('phone', this.value)" />
-              </div>
-           <div class="pt-1 border-t app-border">
-                <div class="font-semibold text-xs mb-1.5">🏠 ที่อยู่</div>
-                ${renderAddressFields('victim', f.victim.address)}
               </div>
             </div>
 
