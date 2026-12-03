@@ -1,4 +1,6 @@
 App.registry = (function () {
+  let officerMode = 'investigator'; // 'investigator' | 'detective'
+  let selectedOfficer = '';
   let selectedSquad = '';
 
   // ใส่รายชื่อเวรสืบสวนของแต่ละ ชป. (ใช้ชื่อตามรายการเวรสืบสวน)
