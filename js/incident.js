@@ -37,6 +37,28 @@ App.incident = (function () {
     'ร.ต.ต.เทวกุล เทวเดช'
   ];
 
+  const DETECTIVES = [
+    'ร.ต.อ.อุเทนฯ',
+    'ร.ต.อ.ชรินทร์ฯ',
+    'ร.ต.อ.กิตติภูฯ',
+    'ร.ต.อ.พิตรพิบูลฯ',
+    'ร.ต.ท.สมคิดฯ',
+    'ร.ต.ท.บรรเทิงฯ',
+    'ด.ต.สุชาติฯ',
+    'ด.ต.ชิตินทรีย์ฯ',
+    'ด.ต.สันติชัยฯ',
+    'ด.ต.เจริญวุฒิฯ',
+    'ด.ต.อานุภาพฯ',
+    'ด.ต.ธีรยุทรฯ',
+    'ด.ต.พงศกรฯ',
+    'ด.ต.พิสิฐฯ',
+    'จ.ส.ต.จักษณ์เทพฯ',
+    'จ.ส.ต.วิทยานนท์ฯ',
+    'ส.ต.อ.ธรรมราชฯ',
+    'ส.ต.อ.ศุภกรฯ',
+    'ส.ต.อ.สุกฤษฎิ์ฯ'
+  ];
+
   function stripRank(str) {
     return String(str || '')
       .trim()
@@ -275,10 +297,11 @@ function render() {
               <div id="investigator-suggestions" class="flex flex-wrap gap-1.5 mt-2 hidden"></div>
             </div>
 
-            <!-- 5. เวรสืบสวน -->
+         <!-- 5. เวรสืบสวน -->
             <div class="tone-dark ${accent}">
               <label class="block font-bold text-sm mb-2">🕵️ เวรสืบสวน</label>
-              <input type="text" class="field-input" value="${App.escapeHtml(f.detective)}" placeholder="เช่น ด.ต.ธีรยุทธฯ" oninput="App.incident.updateField('detective', this.value)" />
+              <input id="detective-input" type="text" class="field-input" value="${App.escapeHtml(f.detective)}" placeholder="พิมพ์ชื่อเพื่อเลือกด่วน (หลายคนคั่นด้วย , )" autocomplete="off" oninput="App.incident.onDetectiveInput(this.value)" />
+              <div id="detective-suggestions" class="flex flex-wrap gap-1.5 mt-2 hidden"></div>
             </div>
 
           <!-- 5. ผู้เสียหาย / ผู้เสียชีวิต -->
@@ -568,13 +591,73 @@ function render() {
       `).join('');
       box.classList.remove('hidden');
     },
-    selectInvestigator(idx) {
+  selectInvestigator(idx) {
       const name = INVESTIGATORS[idx];
       if (!name) return;
       forms[App.state.activeFolder].investigator = name;
       const input = document.getElementById('investigator-input');
       if (input) input.value = name;
       const box = document.getElementById('investigator-suggestions');
+      if (box) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+      }
+      refreshPreviewOnly();
+    },
+    onDetectiveInput(val) {
+      forms[App.state.activeFolder].detective = val;
+      refreshPreviewOnly();
+      const box = document.getElementById('detective-suggestions');
+      if (!box) return;
+
+      const parts = val.split(',');
+      const alreadyPicked = parts.slice(0, -1).map(s => s.trim()).filter(Boolean);
+      const rawQ = (parts[parts.length - 1] || '').trim().replace(/\s+/g, ' ');
+
+      if (!rawQ) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+      }
+
+      const cleanQ = stripRank(rawQ);
+      const matches = DETECTIVES
+        .map((name, idx) => ({ name, idx }))
+        .filter(({ name }) => {
+          if (alreadyPicked.includes(name)) return false;
+          if (cleanQ) {
+            return stripRank(name).includes(cleanQ) || name.includes(rawQ);
+          }
+          return name.includes(rawQ);
+        });
+
+      if (!matches.length || (matches.length === 1 && matches[0].name === rawQ)) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.innerHTML = matches.slice(0, 10).map(({ name, idx }) => `
+        <button type="button" onclick="App.incident.selectDetective(${idx})"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-amber-500/40 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition text-left">
+          🕵️ ${App.escapeHtml(name)}
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    },
+    selectDetective(idx) {
+      const name = DETECTIVES[idx];
+      if (!name) return;
+      const currentVal = forms[App.state.activeFolder].detective || '';
+      const parts = currentVal.split(',');
+      const prefix = parts.slice(0, -1).map(s => s.trim()).filter(Boolean);
+      prefix.push(name);
+      const finalVal = prefix.join(', ');
+
+      forms[App.state.activeFolder].detective = finalVal;
+      const input = document.getElementById('detective-input');
+      if (input) input.value = finalVal;
+      const box = document.getElementById('detective-suggestions');
       if (box) {
         box.innerHTML = '';
         box.classList.add('hidden');
