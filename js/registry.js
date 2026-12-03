@@ -1,4 +1,133 @@
 App.registry = (function () {
+  let officerMode = 'investigator'; // 'investigator' | 'detective'
+  let selectedOfficer = '';
+
+  function getOfficerNames(c, mode) {
+    if (mode === 'investigator') {
+      const name = (c.investigator || '').trim();
+      return name ? [name] : [];
+    }
+    return String(c.detective || '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
+  function renderOfficerWorkload() {
+    const allCases = App.state.cases || [];
+    const counts = {};
+    allCases.forEach(c => {
+      getOfficerNames(c, officerMode).forEach(name => {
+        counts[name] = (counts[name] || 0) + 1;
+      });
+    });
+
+    const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const maxCount = ranked.length ? ranked[0][1] : 1;
+
+    const matchedCases = selectedOfficer
+      ? allCases.filter(c => getOfficerNames(c, officerMode).includes(selectedOfficer))
+      : [];
+
+    const folderBadge = (folder) => {
+      if (folder === '231') return 'bg-red-500/20 text-red-400 border-red-500/30';
+      if (folder === 'อนาจาร') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
+      return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
+    };
+
+    const statusBadge = (st) => {
+      if (st === 'จับกุมแล้ว') return 'bg-emerald-500/20 text-emerald-400';
+      if (st === 'ปิดคดี') return 'bg-sky-500/20 text-sky-400';
+      return 'bg-amber-500/20 text-amber-400';
+    };
+
+    return `
+      <div class="dash-card space-y-3 mt-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-lg">👮</div>
+            <div>
+              <div class="font-bold text-sm">ภาระงานเจ้าหน้าที่</div>
+              <div class="text-[11px] app-muted">แตะที่ชื่อเพื่อดูคดีที่รับผิดชอบด้านล่าง</div>
+            </div>
+          </div>
+          <div class="inline-flex p-1 rounded-full border app-border bg-black/20 text-xs font-bold">
+            <button type="button" onclick="App.registry.setOfficerMode('investigator')"
+              class="px-3 py-1 rounded-full transition ${officerMode === 'investigator' ? 'bg-sky-500 text-white shadow' : 'app-muted'}">
+              พงส.
+            </button>
+            <button type="button" onclick="App.registry.setOfficerMode('detective')"
+              class="px-3 py-1 rounded-full transition ${officerMode === 'detective' ? 'bg-sky-500 text-white shadow' : 'app-muted'}">
+              เวรสืบสวน
+            </button>
+          </div>
+        </div>
+
+        ${ranked.length ? `
+          <div class="space-y-2">
+            ${ranked.map(([name, count], idx) => {
+              const pct = Math.max(8, Math.round((count / maxCount) * 100));
+              const isSelected = selectedOfficer === name;
+              const encName = encodeURIComponent(name);
+              return `
+                <button type="button" onclick="App.registry.selectOfficer('${encName}')"
+                  class="w-full text-left p-3 rounded-xl border transition ${isSelected ? 'border-amber-400 bg-amber-500/10' : 'app-border hover:border-amber-500/50 bg-black/10'}">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-6 h-6 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-amber-500 text-slate-950' : 'bg-white/10 app-muted'}">${idx + 1}</span>
+                      <span class="font-bold text-sm truncate">${App.escapeHtml(name)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="text-xs font-extrabold text-amber-400">${count} คดี</span>
+                      <span class="text-[10px] app-muted">${isSelected ? '▲' : '▼'}</span>
+                    </div>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full bg-amber-400" style="width:${pct}%"></div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : `<div class="text-xs app-muted text-center py-4">ยังไม่มีข้อมูลเจ้าหน้าที่</div>`}
+
+        ${selectedOfficer ? `
+          <div id="officer-cases-panel" class="pt-3 border-t app-border space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-amber-400">
+                📂 คดีของ ${App.escapeHtml(selectedOfficer)} (${matchedCases.length} คดี)
+              </div>
+              <button type="button" onclick="App.registry.selectOfficer('${encodeURIComponent(selectedOfficer)}')"
+                class="px-2 py-0.5 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
+            </div>
+            ${matchedCases.length ? `
+              <div class="space-y-2">
+                ${matchedCases.map(c => `
+                  <div onclick="App.registry.openModal('${c.id}')"
+                    class="p-3 rounded-xl border app-border bg-black/15 hover:border-amber-500/50 cursor-pointer transition space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${folderBadge(c.folder)}">เหตุ ${App.escapeHtml(c.folder || '111')}</span>
+                        <span class="font-bold text-xs truncate">${App.escapeHtml(c.type || 'ไม่ระบุประเภทเหตุ')}</span>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${statusBadge(c.status)}">${App.escapeHtml(c.status || 'อยู่ระหว่างสืบสวน')}</span>
+                    </div>
+                    <div class="text-[11px] app-muted">
+                      ⏰ ${App.escapeHtml(c.incidentDate || '-')}${c.incidentTime ? ` เวลา ${App.escapeHtml(c.incidentTime)} น.` : ''}
+                      ${c.victim?.name ? ` • 🧑 ${App.escapeHtml(c.victim.name)}` : ''}
+                    </div>
+                    <div class="text-[11px] app-muted truncate">
+                      📍 ${App.escapeHtml(App.formatAddress(c.location))}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div class="text-xs app-muted text-center py-3">ไม่พบคดี</div>`}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
 const filters = { query: '', folder: 'all', status: 'all', cctv: 'all' };
   let confirmDeleteId = null;
   let showMonthPicker = false;
@@ -210,12 +339,13 @@ for (let d = 1; d <= daysInMonth; d++) {
               </div>
             </div>
           `).join('') : `<div class="tone-dark accent-blue text-center py-8 app-muted text-sm">ไม่พบข้อมูลคดีตามเงื่อนไขที่เลือก</div>`}
-        </div>
-      </div>
-    `;
-  }
+     </div>
+    ${renderOfficerWorkload()}
+  </div>
+  `;
+}
 
-  function openModal(id) {
+function openModal(id, readOnly = false) {
     const c = App.state.cases.find(x => x.id === id);
     if (!c) return;
     confirmDeleteId = null;
@@ -257,6 +387,20 @@ for (let d = 1; d <= daysInMonth; d++) {
 return {
     render,
     openModal,
+    setOfficerMode(mode) {
+      officerMode = mode;
+      selectedOfficer = '';
+      render();
+    },
+    selectOfficer(encodedName) {
+      const name = decodeURIComponent(encodedName);
+      selectedOfficer = (selectedOfficer === name) ? '' : name;
+      render();
+      if (selectedOfficer) {
+        const panel = document.getElementById('officer-cases-panel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    },
     editCase(id) {
       const c = App.state.cases.find(x => x.id === id);
       if (!c) return;
