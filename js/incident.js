@@ -143,8 +143,11 @@ function buildLinePreview(folder) {
   lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
     lines.push(`👮 พงส. : ${f.investigator || '-'}`);
    lines.push(`🕵️ เวรสืบสวน : ${f.detective || '-'}`);
-  const victimAddr = App.formatAddress(f.victim.address);
-    lines.push(`🧑 ${folder === '231' && f.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}${f.victim.phone ? ` โทร ${f.victim.phone}` : ''}`);
+ const victimAddr = App.formatAddress(f.victim.address);
+    lines.push(`🧑 ${folder === '231' && f.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
+    if (f.victim.phone && f.victim.phone.trim()) {
+      lines.push(`📞 โทร : ${f.victim.phone.trim()}`);
+    }
     if (folder === '231' && f.is241) {
       lines.push(`👁️ ผู้พบศพ : ${f.finder.name || '-'}${f.finder.age ? ` อายุ ${f.finder.age} ปี` : ''}${f.finder.phone ? ` โทร ${f.finder.phone}` : ''}`);
       if (f.finder.address.trim()) lines.push(`🏠 ที่อยู่ผู้พบศพ : ${f.finder.address.trim()}`);
