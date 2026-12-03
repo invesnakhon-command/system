@@ -67,7 +67,10 @@ App.getNowTime = function () {
 App.formatAddress = function (addr) {
   if (!addr) return '-';
   const parts = [];
-  if (addr.house) parts.push(`บ้านเลขที่ ${addr.house}`);
+  if (addr.house && addr.house.trim()) {
+    const h = addr.house.trim();
+    parts.push(/^[0-9๐-๙]/.test(h) ? `บ้านเลขที่ ${h}` : h);
+  }
   if (addr.road) parts.push(`ถ.${addr.road}`);
   if (addr.soi) parts.push(`ซ.${addr.soi}`);
   if (addr.moo) parts.push(`ม.${addr.moo}`);
