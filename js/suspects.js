@@ -86,7 +86,7 @@ App.suspects = (function () {
               ].map(slot => `
                 <div class="flex flex-col items-center gap-1.5">
                   <div class="text-[11px] font-semibold text-center truncate w-full">${slot.title}</div>
-                  <div class="w-full h-28 sm:h-32 rounded-xl border border-dashed app-border overflow-hidden flex items-center justify-center bg-black/20">
+                 <div class="w-full h-48 sm:h-56 rounded-xl border border-dashed app-border overflow-hidden flex items-center justify-center bg-black/20">
                     ${form[slot.key]
                       ? `<img src="${form[slot.key]}" class="w-full h-full object-cover" />`
                       : `<span class="text-xs app-muted">ยังไม่มีภาพ</span>`}
