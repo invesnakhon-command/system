@@ -154,43 +154,8 @@ App.dashboard = (function () {
         </div>
 
         <!-- แผงข่าวกรองและภาระงาน -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- ภาระงานเจ้าหน้าที่ -->
-          <div class="dash-card space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-sm">👮</span>
-                <div>
-                  <div class="font-bold text-sm leading-tight">ภาระงานเจ้าหน้าที่</div>
-                  <div class="text-[11px] app-muted">จัดอันดับตามจำนวนคดีที่รับผิดชอบ</div>
-                </div>
-              </div>
-              <div class="inline-flex p-0.5 rounded-xl border app-border bg-slate-500/10 text-xs">
-                <button type="button" onclick="App.dashboard.setRole('investigator')" class="px-2.5 py-1 rounded-lg font-semibold transition ${roleKey === 'investigator' ? 'bg-blue-500 text-white shadow-sm' : 'app-muted'}">พงส.</button>
-                <button type="button" onclick="App.dashboard.setRole('detective')" class="px-2.5 py-1 rounded-lg font-semibold transition ${roleKey === 'detective' ? 'bg-blue-500 text-white shadow-sm' : 'app-muted'}">เวรสืบสวน</button>
-              </div>
-            </div>
-
-            <div class="space-y-2.5 text-xs max-h-56 overflow-y-auto pr-1">
-              ${workloadRows.map(([name, cnt], idx) => {
-                const pct = Math.round((cnt / maxWorkload) * 100);
-                return `
-                  <div class="p-2.5 rounded-xl border app-border space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-2 min-w-0">
-                        <span class="w-5 h-5 rounded-md text-[10px] font-extrabold flex items-center justify-center shrink-0 ${idx === 0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-500/20 app-muted'}">${idx + 1}</span>
-                        <span class="font-semibold truncate">${App.escapeHtml(name)}</span>
-                      </div>
-                      <span class="font-extrabold text-amber-400 shrink-0">${cnt} คดี</span>
-                    </div>
-                    <div class="dash-progress-track">
-                      <div class="dash-progress-fill" style="width: ${pct}%"></div>
-                    </div>
-                  </div>
-                `;
-              }).join('') || '<div class="text-center py-6 app-muted">ไม่มีข้อมูลภาระงาน</div>'}
-            </div>
-          </div>
+        <div class="grid grid-cols-1 gap-4">
+        
 
           <!-- จุดบอดกล้องวงจรปิด -->
           <div class="dash-card space-y-3">
