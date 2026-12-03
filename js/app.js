@@ -88,8 +88,87 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.id === 'app-modal') App.closeModal();
   });
 
-  // ลงทะเบียน Service Worker เพื่อรองรับการติดตั้งเป็น Web App (PWA)
+ // ลงทะเบียน Service Worker เพื่อรองรับการติดตั้งเป็น Web App (PWA)
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+
+  // จดจำช่องที่กรอกล่าสุดในหน้าบันทึกเหตุ เมื่อสลับไปแอปอื่นแล้วกลับมา
+  (function setupIncidentResume() {
+    let lastField = null;
+    let lastScrollY = 0;
+    let lastCursor = null;
+    let wasHidden = false;
+
+    const isIncidentField = (el) => {
+      if (!el || !el.matches) return false;
+      const panel = document.getElementById('tab-incident');
+      return panel && panel.contains(el) && el.matches('input, textarea');
+    };
+
+    const canSetCursor = (el) =>
+      el && (el.tagName === 'TEXTAREA' || el.type === 'text' || el.type === 'tel');
+
+    const saveFieldState = (el) => {
+      if (App.state.activeTab !== 'incident' || !isIncidentField(el)) return;
+      lastField = el;
+      lastScrollY = window.scrollY;
+      if (canSetCursor(el)) {
+        try { lastCursor = el.selectionStart; } catch {}
+      } else {
+        lastCursor = null;
+      }
+    };
+
+    document.addEventListener('focusin', (e) => saveFieldState(e.target));
+    document.addEventListener('input', (e) => saveFieldState(e.target));
+
+    window.addEventListener('scroll', () => {
+      if (App.state.activeTab === 'incident' && !document.hidden) {
+        lastScrollY = window.scrollY;
+      }
+    }, { passive: true });
+
+    function restoreIncidentPosition() {
+      if (App.state.activeTab !== 'incident') return;
+
+      const applyRestore = () => {
+        if (lastField && document.contains(lastField)) {
+          try {
+            lastField.focus({ preventScroll: true });
+            if (typeof lastCursor === 'number' && canSetCursor(lastField)) {
+              lastField.setSelectionRange(lastCursor, lastCursor);
+            }
+          } catch {}
+          lastField.scrollIntoView({ block: 'center', behavior: 'instant' });
+        } else if (lastScrollY > 0) {
+          window.scrollTo({ top: lastScrollY, behavior: 'instant' });
+        }
+      };
+
+      applyRestore();
+      setTimeout(applyRestore, 120);
+      setTimeout(applyRestore, 300);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (App.state.activeTab === 'incident') {
+          wasHidden = true;
+          if (lastField && document.contains(lastField) && canSetCursor(lastField)) {
+            try { lastCursor = lastField.selectionStart; } catch {}
+          }
+        }
+      } else if (wasHidden) {
+        wasHidden = false;
+        restoreIncidentPosition();
+      }
+    });
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted && App.state.activeTab === 'incident') {
+        restoreIncidentPosition();
+      }
+    });
+  })();
 });
