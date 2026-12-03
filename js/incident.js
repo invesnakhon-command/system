@@ -87,11 +87,11 @@ function buildLinePreview(folder) {
         lines.push(`🩹 ได้รับบาดเจ็บ/เสียหาย :`);
         if (validInj.length) validInj.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
         else lines.push('   -');
-      } else {
+   } else {
         const validItems = f.items.map(s => s.trim()).filter(Boolean);
         lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
-        if (validItems.length) validItems.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
-        else lines.push('   -');
+        if (validItems.length) validItems.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
+        else lines.push('-');
       }
 lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
       if (f.is241) {
