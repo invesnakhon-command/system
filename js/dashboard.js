@@ -150,15 +150,7 @@ App.dashboard = (function () {
             </div>
           </div>
 
-          <div class="dash-card">
-            <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-red-500/20 text-red-400">04</span>
-                <span class="font-bold text-sm">เปรียบเทียบสถานะคดีแยกตามแฟ้ม</span>
-              </div>
-            </div>
-            <div class="h-60 relative"><canvas id="chart-status"></canvas></div>
-          </div>
+         
         </div>
 
         <!-- แผงข่าวกรองและภาระงาน -->
@@ -394,26 +386,7 @@ App.dashboard = (function () {
       }));
     }
 
-    // 4. สถานะ 111 vs 231 vs อนาจาร
-    const elStatus = document.getElementById('chart-status');
-    if (elStatus) {
-      const statuses = ['อยู่ระหว่างสืบสวน', 'จับกุมแล้ว', 'ปิดคดี'];
-      const c111 = statuses.map(s => data.filter(c => c.folder === '111' && c.status === s).length);
-      const c231 = statuses.map(s => data.filter(c => c.folder === '231' && c.status === s).length);
-      const cAnajan = statuses.map(s => data.filter(c => c.folder === 'อนาจาร' && c.status === s).length);
-      charts.push(new Chart(elStatus, {
-        type: 'bar',
-        data: {
-          labels: statuses,
-          datasets: [
-            { label: 'เหตุ 111', data: c111, backgroundColor: '#f59e0b', borderRadius: 6, maxBarThickness: 26 },
-            { label: 'เหตุ 231', data: c231, backgroundColor: '#ef4444', borderRadius: 6, maxBarThickness: 26 },
-            { label: 'เหตุ อนาจาร', data: cAnajan, backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 26 }
-          ]
-        },
-        options: commonOpts
-      }));
-    }
+   
   }
 
   return {
