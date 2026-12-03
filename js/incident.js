@@ -446,8 +446,8 @@ function render() {
 
             <!-- ปุ่มควบคุม 3 ปุ่มเรียงตามลำดับ -->
             <div class="flex flex-col gap-2">
-              <button type="button" onclick="App.incident.saveCase()" class="w-full py-2.5 rounded-xl font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
-                💾 บันทึกข้อมูลคดี
+           <button type="button" onclick="App.incident.saveCase()" class="w-full py-2.5 rounded-xl font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                ${f.savedId ? '💾 บันทึกการแก้ไขคดี' : '💾 บันทึกข้อมูลคดี'}
               </button>
               <button id="btn-copy-line" type="button" onclick="App.incident.copyLine()" ${f.isSaved ? '' : 'disabled'}
                 class="w-full py-2.5 rounded-xl font-bold text-sm transition ${f.isSaved ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer' : 'bg-slate-700/60 text-slate-400 cursor-not-allowed'}">
@@ -608,6 +608,57 @@ function render() {
       navigator.clipboard.writeText(text)
         .then(() => App.showToast('คัดลอกข้อความรายงาน LINE แล้ว'))
         .catch(() => App.showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกจากกล่องพรีวิว', 'error'));
+    },
+  loadCaseForEdit(c) {
+      if (!c) return;
+      const folder = forms[c.folder] ? c.folder : '111';
+      const base = createEmptyForm(folder);
+      const parseObj = (val, fallback) => {
+        if (typeof val === 'string') {
+          try { return { ...fallback, ...JSON.parse(val) }; } catch { return { ...fallback }; }
+        }
+        return val && typeof val === 'object' ? { ...fallback, ...val } : { ...fallback };
+      };
+      const rawVictim = parseObj(c.victim, base.victim);
+      const victimAddr = parseObj(rawVictim.address, base.victim.address);
+      const items = Array.isArray(c.items) && c.items.length ? [...c.items] : base.items;
+      const injuries = Array.isArray(c.injuries) && c.injuries.length ? [...c.injuries] : base.injuries;
+      const suspects = Array.isArray(c.suspects) && c.suspects.length
+        ? c.suspects.map(s => ({ name: s.name || '', age: s.age || '', weapon: s.weapon || '', vehicle: s.vehicle || '' }))
+        : base.suspects;
+      const witnesses = Array.isArray(c.witnesses) && c.witnesses.length
+        ? c.witnesses.map(w => ({ name: w.name || '', age: w.age || '', contact: w.contact || '' }))
+        : base.witnesses;
+
+      forms[folder] = {
+        ...base,
+        savedId: c.id,
+        isSaved: true,
+        is241: !!c.is241,
+        type: c.type || '',
+        incidentDate: c.incidentDate || '',
+        incidentTime: c.incidentTime || '',
+        reportDate: c.reportDate || '',
+        reportTime: c.reportTime || '',
+        location: parseObj(c.location, base.location),
+        investigator: c.investigator || '',
+        detective: c.detective || '',
+        victim: { ...rawVictim, address: victimAddr },
+        finder: parseObj(c.finder, base.finder),
+        items,
+        injuries,
+        details: c.details || '',
+        bodyCondition: c.bodyCondition || '',
+        unknownSuspect: !!c.unknownSuspect,
+        suspects,
+        witnesses,
+        cctv: c.cctv || 'มีกล้อง',
+        cctvNote: c.cctvNote || ''
+      };
+
+      App.state.activeFolder = folder;
+      App.switchTab('incident');
+      App.showToast('โหลดข้อมูลคดีมาแก้ไขแล้ว แก้เสร็จกดบันทึกเพื่ออัปเดต', 'info');
     },
     resetForm() {
       const folder = App.state.activeFolder;
