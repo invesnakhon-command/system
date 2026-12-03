@@ -94,8 +94,9 @@ App.incident = (function () {
      unknownSuspect: false,
       suspects: [{ name: '', age: '', weapon: '', vehicle: '' }],
       witnesses: [{ name: '', age: '', contact: '' }],
-      cctv: 'มีกล้อง',
-      cctvNote: ''
+     cctv: 'มีกล้อง',
+      cctvNote: '',
+      additionalInfo: ''
     };
   }
 
@@ -501,7 +502,13 @@ function render() {
                   </div>
                 ` : `<div class="text-xs app-muted italic">ระบุเป็น "ไม่รู้ตัวผู้ก่อเหตุ" ในรายงานแล้ว</div>`}
               </div>
-            `}
+        `}
+
+            <!-- ข้อมูลเพิ่มเติม(ถ้ามี) (ไม่แสดงในพรีวิว LINE) -->
+            <div class="${!is231 ? 'tone-light' : 'tone-dark'} ${accent}">
+              <label class="block font-bold text-sm mb-2">📝 ข้อมูลเพิ่มเติม(ถ้ามี)</label>
+              <textarea rows="6" class="field-input" placeholder="บันทึกข้อมูลเพิ่มเติมต่างๆ (ไม่แสดงในพรีวิวข้อความ LINE)..." oninput="App.incident.updateField('additionalInfo', this.value)">${App.escapeHtml(f.additionalInfo || '')}</textarea>
+            </div>
           </div>
         </div>
 
@@ -760,7 +767,8 @@ function render() {
         suspects: f.unknownSuspect ? [] : f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim() || (s.vehicle || '').trim()),
         witnesses: f.witnesses.filter(w => w.name.trim() || w.contact.trim()),
         cctv: f.cctv,
-        cctvNote: f.cctvNote.trim()
+        cctvNote: f.cctvNote.trim(),
+        additionalInfo: (f.additionalInfo || '').trim()
       };
 
       const existingIdx = App.state.cases.findIndex(c => c.id === payload.id);
@@ -830,8 +838,9 @@ function render() {
         unknownSuspect: !!c.unknownSuspect,
         suspects,
         witnesses,
-        cctv: c.cctv || 'มีกล้อง',
-        cctvNote: c.cctvNote || ''
+      cctv: c.cctv || 'มีกล้อง',
+        cctvNote: c.cctvNote || '',
+        additionalInfo: c.additionalInfo || ''
       };
 
       App.state.activeFolder = folder;
