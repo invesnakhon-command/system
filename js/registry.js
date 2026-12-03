@@ -3,53 +3,44 @@ App.registry = (function () {
   let selectedOfficer = '';
   let selectedSquad = '';
 
-  // ใส่รายชื่อเวรสืบสวนของแต่ละ ชป. (ใช้ชื่อตามรายการเวรสืบสวน)
-  const SQUAD_CONFIG = [
-    {
-      id: 'ชป.1',
-      label: 'ชป.1',
-      border: 'border-emerald-500/50',
-      activeBg: 'bg-emerald-500/20 border-emerald-400',
-      text: 'text-emerald-400',
-      members: [
-        // ใส่ชื่อ ชป.1 ที่นี่ เช่น 'ร.ต.อ.อุเทนฯ',
-      ]
-    },
-    {
-      id: 'ชป.2',
-      label: 'ชป.2',
-      border: 'border-amber-500/50',
-      activeBg: 'bg-amber-500/20 border-amber-400',
-      text: 'text-amber-400',
-      members: [
-        // ใส่ชื่อ ชป.2 ที่นี่
-      ]
-    },
-    {
-      id: 'ชป.3',
-      label: 'ชป.3',
-      border: 'border-red-500/50',
-      activeBg: 'bg-red-500/20 border-red-400',
-      text: 'text-red-400',
-      members: [
-        // ใส่ชื่อ ชป.3 ที่นี่ เช่น 'ด.ต.ธีรยุทรฯ', 'ด.ต.พิสิฐฯ'
-      ]
-    }
+ const SQUAD_CONFIG = [
+    { id: 'ชป.1', label: 'ชป.1', border: 'border-emerald-500/50', activeBg: 'bg-emerald-500/20 border-emerald-400', text: 'text-emerald-400' },
+    { id: 'ชป.2', label: 'ชป.2', border: 'border-amber-500/50', activeBg: 'bg-amber-500/20 border-amber-400', text: 'text-amber-400' },
+    { id: 'ชป.3', label: 'ชป.3', border: 'border-red-500/50', activeBg: 'bg-red-500/20 border-red-400', text: 'text-red-400' }
   ];
 
-  function getCasesBySquad(squadId) {
-    const squad = SQUAD_CONFIG.find(s => s.id === squadId);
-    if (!squad) return [];
-    const allCases = App.state.cases || [];
-    return allCases.filter(c => {
-      if ((c.squad || '').trim() === squadId) return true;
-      const detNames = getOfficerNames(c, 'detective');
-      return detNames.some(name =>
-        squad.members.some(m => m && (name.includes(m) || m.includes(name)))
-      );
-    });
+  // คำนวณ ชป. อัตโนมัติจากวัน-เวลารับแจ้ง (ตัดรอบ 08.00 น. / อ้างอิง 4 ธ.ค. 2569 หลัง 08.00 น. = ชป.1)
+  function getSquadFromReport(reportDate, reportTime) {
+    if (!reportDate) return '';
+    const m = String(reportDate).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return '';
+    let year = parseInt(m[1], 10);
+    if (year > 2400) year -= 543;
+    const month = parseInt(m[2], 10);
+    const day = parseInt(m[3], 10);
+
+    let dutyUtc = Date.UTC(year, month - 1, day);
+
+    if (reportTime) {
+      const tm = String(reportTime).trim().match(/^(\d{1,2})[:.](\d{2})/);
+      if (tm) {
+        const mins = parseInt(tm[1], 10) * 60 + parseInt(tm[2], 10);
+        if (mins < 8 * 60) {
+          dutyUtc -= 86400000; // ก่อน 08.00 น. นับเป็นเวรของวันก่อนหน้า
+        }
+      }
+    }
+
+    const anchorUtc = Date.UTC(2026, 11, 4); // 2026-12-04
+    const diffDays = Math.round((dutyUtc - anchorUtc) / 86400000);
+    const idx = ((diffDays % 3) + 3) % 3;
+    return ['ชป.1', 'ชป.2', 'ชป.3'][idx];
   }
 
+  function getCasesBySquad(squadId) {
+    const allCases = App.state.cases || [];
+    return allCases.filter(c => getSquadFromReport(c.reportDate, c.reportTime) === squadId);
+  }
   function renderSquadCard() {
     const folderBadge = (folder) => {
       if (folder === '231') return 'bg-red-500/20 text-red-400 border-red-500/30';
