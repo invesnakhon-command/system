@@ -1,4 +1,50 @@
 App.incident = (function () {
+  const INVESTIGATORS = [
+    'พ.ต.ท.ธนาธร พันธ์ชู',
+    'พ.ต.ท.สุวิทย์ นวลสง',
+    'พ.ต.ท.เปรมศักดิ์ รักษาแสง',
+    'พ.ต.ท.อัครเดช พงศ์พรหม',
+    'พ.ต.ท.ยิ่งยง ช่วยกิจ',
+    'พ.ต.ท.ถาวร จันทระพงษ์',
+    'พ.ต.ท.วงศธร ดุลเภรีย์',
+    'พ.ต.ท.กล้าหาญ ใจกระจ่าง',
+    'พ.ต.ท.ประสิทธิ์ ดำนุ้ย',
+    'พ.ต.ท.อภินันท์ พลศร',
+    'พ.ต.ต.เริงชัย ขาวเรือง',
+    'พ.ต.ต.จรินทร์ หลีเอบ',
+    'พ.ต.ต.หญิงนาลิน ปรีชาชาญ',
+    'พ.ต.ต.สุวัฒน์ แดงเอียด',
+    'พ.ต.ต.รักเกียรติ โชติศักดิ์',
+    'พ.ต.ต.พิเชษฐ์ เรียบร้อย',
+    'พ.ต.ต.ภิญญา ทิมรัตน์',
+    'พ.ต.ต.สราวุธ ดำจันทร์',
+    'พ.ต.ต.จีรวุฒิ อักษรกุล',
+    'พ.ต.ต.ภักดิ์พล ดีเจย',
+    'ร.ต.อ.หญิงน้ำฝน โพธิ์ปลอด',
+    'ร.ต.อ.เจตน์สฤษฏิ์ ชูสุวรรณ์',
+    'ร.ต.ท.ธนพงษ์ พัฒนรักษ์',
+    'ร.ต.ท.ณัฐดนัย คงประสม',
+    'ร.ต.ท.ณัฐพงค์ คงยัง',
+    'ร.ต.ท.ฉกาจ ชุมเปีย',
+    'ร.ต.ท.อธิเบต พุทธรอด',
+    'ร.ต.ท.พงศกร รัตนาวสี',
+    'ร.ต.ท.หญิงบัณฑิตา ชลารัตน์',
+    'ร.ต.ท.หญิงอภิศยา ไชยพูล',
+    'ร.ต.ท.นัฐวุฒิ แก่นจตุรัส',
+    'ร.ต.ท.วัชระ ล่องแก้ว',
+    'ร.ต.ท.เอกพล จุ้ยส่องแก้ว',
+    'ร.ต.ต.สุรยา แปลงจะโปะ',
+    'ร.ต.ต.เทวกุล เทวเดช'
+  ];
+
+  function stripRank(str) {
+    return String(str || '')
+      .trim()
+      .replace(/^(ว่าที่\s*)?(พล\.?\s*ต\.?\s*[อทต]\.?|พ\.?\s*ต\.?\s*[อทต]\.?|ร\.?\s*ต\.?\s*[อทต]\.?|จ\.?\s*ส\.?\s*ต\.?|ด\.?\s*ต\.?|ส\.?\s*ต\.?\s*[อทต]\.?)\s*(หญิง\s*)?/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function createEmptyForm(folder) {
     const today = App.getTodayIso();
     const now = App.getNowTime();
@@ -222,10 +268,11 @@ function render() {
               ${renderAddressFields('location', f.location)}
             </div>
 
-          <!-- 4. พนักงานสอบสวน (พงส.) -->
+         <!-- 4. พนักงานสอบสวน (พงส.) -->
             <div class="tone-light ${accent}">
               <label class="block font-bold text-sm mb-2">👮 พนักงานสอบสวน (พงส.)</label>
-              <input type="text" class="field-input" value="${App.escapeHtml(f.investigator)}" placeholder="ชื่อ พงส." oninput="App.incident.updateField('investigator', this.value)" />
+              <input id="investigator-input" type="text" class="field-input" value="${App.escapeHtml(f.investigator)}" placeholder="พิมพ์ชื่อ หรือยศ+ชื่อ พงส. เพื่อเลือกด่วน..." autocomplete="off" oninput="App.incident.onInvestigatorInput(this.value)" />
+              <div id="investigator-suggestions" class="flex flex-wrap gap-1.5 mt-2 hidden"></div>
             </div>
 
             <!-- 5. เวรสืบสวน -->
@@ -482,8 +529,56 @@ function render() {
       App.state.activeFolder = folder;
       render();
     },
-    updateField(key, val) {
+  updateField(key, val) {
       forms[App.state.activeFolder][key] = val;
+      refreshPreviewOnly();
+    },
+    onInvestigatorInput(val) {
+      forms[App.state.activeFolder].investigator = val;
+      refreshPreviewOnly();
+      const box = document.getElementById('investigator-suggestions');
+      if (!box) return;
+      const rawQ = val.trim().replace(/\s+/g, ' ');
+      if (!rawQ) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+      }
+      const cleanQ = stripRank(rawQ);
+      const matches = INVESTIGATORS
+        .map((name, idx) => ({ name, idx }))
+        .filter(({ name }) => {
+          if (cleanQ) {
+            return stripRank(name).includes(cleanQ) || name.includes(rawQ);
+          }
+          return name.includes(rawQ);
+        });
+
+      if (!matches.length || (matches.length === 1 && matches[0].name === rawQ)) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.innerHTML = matches.slice(0, 10).map(({ name, idx }) => `
+        <button type="button" onclick="App.incident.selectInvestigator(${idx})"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-amber-500/40 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 transition text-left">
+          👮 ${App.escapeHtml(name)}
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    },
+    selectInvestigator(idx) {
+      const name = INVESTIGATORS[idx];
+      if (!name) return;
+      forms[App.state.activeFolder].investigator = name;
+      const input = document.getElementById('investigator-input');
+      if (input) input.value = name;
+      const box = document.getElementById('investigator-suggestions');
+      if (box) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+      }
       refreshPreviewOnly();
     },
     setType(val) {
