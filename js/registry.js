@@ -243,8 +243,9 @@ for (let d = 1; d <= daysInMonth; d++) {
           ${c.folder === '231' && c.is241 ? `<div class="sm:col-span-2"><b>🔍 สภาพศพ:</b> ${App.escapeHtml(c.bodyCondition || '-')}</div>` : ''}
           <div class="sm:col-span-2"><b>📹 กล้อง CCTV:</b> ${App.escapeHtml(c.cctv)} ${c.cctvNote ? `(${App.escapeHtml(c.cctvNote)})` : ''}</div>
         </div>
-        <div class="flex flex-wrap justify-end gap-2 pt-2">
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
           <button onclick="App.registry.copyCaseLine('${c.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">📋 คัดลอกส่ง LINE</button>
+          <button onclick="App.registry.editCase('${c.id}')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">✏️ แก้ไขข้อมูล</button>
           <button id="btn-del-case" onclick="App.registry.deleteCase('${c.id}')" class="px-3.5 py-2 rounded-xl bg-red-600/20 text-red-400 border border-red-500/40 text-xs font-bold">🗑️ ลบคดี</button>
         </div>
       </div>
@@ -252,9 +253,15 @@ for (let d = 1; d <= daysInMonth; d++) {
     App.openModal(`แฟ้มคดี #${c.id.slice(-4)}`, html);
   }
 
-  return {
+return {
     render,
     openModal,
+    editCase(id) {
+      const c = App.state.cases.find(x => x.id === id);
+      if (!c) return;
+      App.closeModal();
+      App.incident.loadCaseForEdit(c);
+    },
    toggleMonthPicker() {
       showMonthPicker = !showMonthPicker;
       render();
