@@ -1,6 +1,130 @@
 App.registry = (function () {
-  let officerMode = 'investigator'; // 'investigator' | 'detective'
-  let selectedOfficer = '';
+  let selectedSquad = '';
+
+  // ใส่รายชื่อเวรสืบสวนของแต่ละ ชป. (ใช้ชื่อตามรายการเวรสืบสวน)
+  const SQUAD_CONFIG = [
+    {
+      id: 'ชป.1',
+      label: 'ชป.1',
+      border: 'border-emerald-500/50',
+      activeBg: 'bg-emerald-500/20 border-emerald-400',
+      text: 'text-emerald-400',
+      members: [
+        // ใส่ชื่อ ชป.1 ที่นี่ เช่น 'ร.ต.อ.อุเทนฯ',
+      ]
+    },
+    {
+      id: 'ชป.2',
+      label: 'ชป.2',
+      border: 'border-amber-500/50',
+      activeBg: 'bg-amber-500/20 border-amber-400',
+      text: 'text-amber-400',
+      members: [
+        // ใส่ชื่อ ชป.2 ที่นี่
+      ]
+    },
+    {
+      id: 'ชป.3',
+      label: 'ชป.3',
+      border: 'border-red-500/50',
+      activeBg: 'bg-red-500/20 border-red-400',
+      text: 'text-red-400',
+      members: [
+        // ใส่ชื่อ ชป.3 ที่นี่ เช่น 'ด.ต.ธีรยุทรฯ', 'ด.ต.พิสิฐฯ'
+      ]
+    }
+  ];
+
+  function getCasesBySquad(squadId) {
+    const squad = SQUAD_CONFIG.find(s => s.id === squadId);
+    if (!squad) return [];
+    const allCases = App.state.cases || [];
+    return allCases.filter(c => {
+      if ((c.squad || '').trim() === squadId) return true;
+      const detNames = getOfficerNames(c, 'detective');
+      return detNames.some(name =>
+        squad.members.some(m => m && (name.includes(m) || m.includes(name)))
+      );
+    });
+  }
+
+  function renderSquadCard() {
+    const folderBadge = (folder) => {
+      if (folder === '231') return 'bg-red-500/20 text-red-400 border-red-500/30';
+      if (folder === 'อนาจาร') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
+      return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
+    };
+
+    const statusBadge = (st) => {
+      if (st === 'จับกุมแล้ว') return 'bg-emerald-500/20 text-emerald-400';
+      if (st === 'ปิดคดี') return 'bg-sky-500/20 text-sky-400';
+      return 'bg-amber-500/20 text-amber-400';
+    };
+
+    const matchedCases = selectedSquad ? getCasesBySquad(selectedSquad) : [];
+
+    return `
+      <div class="dash-card space-y-3 mt-5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-lg">🛡️</div>
+          <div>
+            <div class="font-bold text-sm">แยกคดีตามชุดปฏิบัติการ (ชป.1 – ชป.3)</div>
+            <div class="text-[11px] app-muted">แตะที่ ชป. เพื่อดูรายการคดี (ดูข้อมูลเท่านั้น ห้ามแก้ไข)</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          ${SQUAD_CONFIG.map(sq => {
+            const count = getCasesBySquad(sq.id).length;
+            const isSelected = selectedSquad === sq.id;
+            return `
+              <button type="button" onclick="App.registry.selectSquad('${sq.id}')"
+                class="p-3 rounded-xl border text-center transition ${isSelected ? sq.activeBg : `${sq.border} bg-black/15 hover:bg-white/5`}">
+                <div class="font-extrabold text-sm ${sq.text}">${sq.label}</div>
+                <div class="text-lg font-extrabold mt-0.5">${count}</div>
+                <div class="text-[10px] app-muted">คดี ${isSelected ? '▲' : '▼'}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        ${selectedSquad ? `
+          <div id="squad-cases-panel" class="pt-3 border-t app-border space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-amber-400">
+                📂 คดีของ ${App.escapeHtml(selectedSquad)} (${matchedCases.length} คดี)
+              </div>
+              <button type="button" onclick="App.registry.selectSquad('${selectedSquad}')"
+                class="px-2 py-0.5 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
+            </div>
+            ${matchedCases.length ? `
+              <div class="space-y-2">
+                ${matchedCases.map(c => `
+                  <div onclick="App.registry.openModal('${c.id}', true)"
+                    class="p-3 rounded-xl border app-border bg-black/15 hover:border-amber-500/50 cursor-pointer transition space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${folderBadge(c.folder)}">เหตุ ${App.escapeHtml(c.folder || '111')}</span>
+                        <span class="font-bold text-xs truncate">${App.escapeHtml(c.type || 'ไม่ระบุประเภทเหตุ')}</span>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${statusBadge(c.status)}">${App.escapeHtml(c.status || 'อยู่ระหว่างสืบสวน')}</span>
+                    </div>
+                    <div class="text-[11px] app-muted">
+                      ⏰ ${App.escapeHtml(c.incidentDate || '-')}${c.incidentTime ? ` เวลา ${App.escapeHtml(c.incidentTime)} น.` : ''}
+                      ${c.detective ? ` • 🕵️ ${App.escapeHtml(c.detective)}` : ''}
+                    </div>
+                    <div class="text-[11px] app-muted truncate">
+                      📍 ${App.escapeHtml(App.formatAddress(c.location))}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<div class="text-xs app-muted text-center py-3">ยังไม่มีคดีใน ${App.escapeHtml(selectedSquad)}</div>`}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
 
   function getOfficerNames(c, mode) {
     if (mode === 'investigator') {
@@ -340,6 +464,7 @@ for (let d = 1; d <= daysInMonth; d++) {
             </div>
           `).join('') : `<div class="tone-dark accent-blue text-center py-8 app-muted text-sm">ไม่พบข้อมูลคดีตามเงื่อนไขที่เลือก</div>`}
      </div>
+   ${renderSquadCard()}
     ${renderOfficerWorkload()}
   </div>
   `;
@@ -389,6 +514,14 @@ function openModal(id, readOnly = false) {
 return {
     render,
     openModal,
+   selectSquad(squadId) {
+      selectedSquad = (selectedSquad === squadId) ? '' : squadId;
+      render();
+      if (selectedSquad) {
+        const panel = document.getElementById('squad-cases-panel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    },
     setOfficerMode(mode) {
       officerMode = mode;
       selectedOfficer = '';
