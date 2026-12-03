@@ -4,9 +4,36 @@ App.registry = (function () {
   let selectedSquad = '';
 
  const SQUAD_CONFIG = [
-    { id: 'ชป.1', label: 'ชป.1', border: 'border-emerald-500/50', activeBg: 'bg-emerald-500/20 border-emerald-400', text: 'text-emerald-400' },
-    { id: 'ชป.2', label: 'ชป.2', border: 'border-amber-500/50', activeBg: 'bg-amber-500/20 border-amber-400', text: 'text-amber-400' },
-    { id: 'ชป.3', label: 'ชป.3', border: 'border-red-500/50', activeBg: 'bg-red-500/20 border-red-400', text: 'text-red-400' }
+    {
+      id: 'ชป.1', num: '1', label: 'ชป.1',
+      cardBg: 'bg-gradient-to-br from-emerald-500/20 via-emerald-500/5 to-transparent border-emerald-500/35 hover:border-emerald-400/70',
+      activeBg: 'bg-gradient-to-br from-emerald-500/35 via-emerald-500/15 to-emerald-950/30 border-emerald-400 ring-1 ring-emerald-400/50 shadow-lg shadow-emerald-500/15',
+      topBar: 'from-transparent via-emerald-400/80 to-transparent',
+      badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+      dot: 'bg-emerald-400',
+      glow: 'bg-emerald-400/20',
+      watermark: 'text-emerald-400'
+    },
+    {
+      id: 'ชป.2', num: '2', label: 'ชป.2',
+      cardBg: 'bg-gradient-to-br from-amber-500/20 via-amber-500/5 to-transparent border-amber-500/35 hover:border-amber-400/70',
+      activeBg: 'bg-gradient-to-br from-amber-500/35 via-amber-500/15 to-amber-950/30 border-amber-400 ring-1 ring-amber-400/50 shadow-lg shadow-amber-500/15',
+      topBar: 'from-transparent via-amber-400/80 to-transparent',
+      badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+      dot: 'bg-amber-400',
+      glow: 'bg-amber-400/20',
+      watermark: 'text-amber-400'
+    },
+    {
+      id: 'ชป.3', num: '3', label: 'ชป.3',
+      cardBg: 'bg-gradient-to-br from-red-500/20 via-red-500/5 to-transparent border-red-500/35 hover:border-red-400/70',
+      activeBg: 'bg-gradient-to-br from-red-500/35 via-red-500/15 to-red-950/30 border-red-400 ring-1 ring-red-400/50 shadow-lg shadow-red-500/15',
+      topBar: 'from-transparent via-red-400/80 to-transparent',
+      badge: 'bg-red-500/15 text-red-400 border-red-500/30',
+      dot: 'bg-red-400',
+      glow: 'bg-red-400/20',
+      watermark: 'text-red-400'
+    }
   ];
 
   // คำนวณ ชป. อัตโนมัติจากวัน-เวลารับแจ้ง (ตัดรอบ 08.00 น. / อ้างอิง 4 ธ.ค. 2569 หลัง 08.00 น. = ชป.1)
@@ -66,16 +93,36 @@ App.registry = (function () {
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2">
+       <div class="grid grid-cols-3 gap-2.5">
           ${SQUAD_CONFIG.map(sq => {
             const count = getCasesBySquad(sq.id).length;
             const isSelected = selectedSquad === sq.id;
             return `
               <button type="button" onclick="App.registry.selectSquad('${sq.id}')"
-                class="p-3 rounded-xl border text-center transition ${isSelected ? sq.activeBg : `${sq.border} bg-black/15 hover:bg-white/5`}">
-                <div class="font-extrabold text-sm ${sq.text}">${sq.label}</div>
-                <div class="text-lg font-extrabold mt-0.5">${count}</div>
-                <div class="text-[10px] app-muted">คดี ${isSelected ? '▲' : '▼'}</div>
+                class="group relative overflow-hidden p-3 rounded-2xl border text-left transition-all duration-200 active:scale-[0.97] ${isSelected ? sq.activeBg : sq.cardBg}">
+                <!-- แถบแสงด้านบน -->
+                <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${sq.topBar} ${isSelected ? 'opacity-100' : 'opacity-50'}"></div>
+                <!-- แสงฟุ้งพื้นหลังมุมขวาบน -->
+                <div class="pointer-events-none absolute -top-5 -right-5 w-16 h-16 rounded-full blur-2xl ${sq.glow}"></div>
+                <!-- กราฟิกหมายเลข ชป. แบบโปร่งแสงด้านหลัง -->
+                <div class="pointer-events-none select-none absolute -right-1 -bottom-3 font-black italic text-[72px] leading-none tracking-tighter ${sq.watermark} transition-all duration-300 ${isSelected ? 'opacity-25 scale-105' : 'opacity-[0.14] group-hover:opacity-20'}">
+                  ${sq.num}
+                </div>
+
+                <!-- เนื้อหาหลักด้านหน้า -->
+                <div class="relative z-10 flex flex-col justify-between min-h-[76px]">
+                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-extrabold w-fit ${sq.badge}">
+                    <span class="w-1.5 h-1.5 rounded-full ${sq.dot}"></span>
+                    ${sq.label}
+                  </div>
+                  <div class="mt-2 flex items-baseline justify-between gap-1">
+                    <div class="flex items-baseline gap-1">
+                      <span class="text-2xl font-black leading-none tracking-tight">${count}</span>
+                      <span class="text-[10px] font-semibold app-muted">คดี</span>
+                    </div>
+                    <span class="text-[10px] app-muted transition-transform duration-200 ${isSelected ? 'rotate-180' : ''}">▼</span>
+                  </div>
+                </div>
               </button>
             `;
           }).join('')}
