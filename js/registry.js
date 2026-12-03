@@ -334,20 +334,36 @@ for (let d = 1; d <= daysInMonth; d++) {
         lines.push(`👁️ ผู้พบศพ : ${c.finder?.name || '-'}${c.finder?.age ? ` อายุ ${c.finder.age} ปี` : ''}${c.finder?.phone ? ` โทร ${c.finder.phone}` : ''}`);
         if (c.finder?.address?.trim()) lines.push(`🏠 ที่อยู่ผู้พบศพ : ${c.finder.address.trim()}`);
       }
-     if (c.folder !== '231') {
+   if (c.folder !== '231') {
         if (c.folder === 'อนาจาร') {
           lines.push(`🩹 ได้รับบาดเจ็บ/เสียหาย : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
         } else {
           lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
         }
-     lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
+        lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
+      } else {
+        lines.push(`🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ'} : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
+        lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
+        if (c.is241) {
+          lines.push(`🔍 สภาพศพ : ${c.bodyCondition || '-'}`);
+        }
+        const wit = (c.witnesses || []).map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ');
+        lines.push(`🗣️ พยาน : ${wit || '-'}`);
+      }
+      const cctvLabel = c.cctv === 'มีกล้อง'
+        ? 'มีกล้องวงจรปิด'
+        : c.cctv === 'ไม่มีกล้อง'
+          ? 'ไม่มีกล้องวงจรปิด'
+          : (c.cctv || '-');
+      lines.push(`📹 กล้องวงจรปิด : ${cctvLabel}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
+
+      if (c.folder !== '231') {
         const validSus = (c.suspects || []).filter(s => (s.name || '').trim() || (s.age || '').trim() || (s.vehicle || '').trim());
         if (validSus.length) {
           const sus = validSus.map(s => `${(s.name || '').trim() || 'ไม่ทราบชื่อ'}${(s.age || '').trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`).join(', ');
           lines.push(`👤 ผู้ก่อเหตุ/ผู้ต้องสงสัย : ${sus}`);
         }
-     } else {
-        lines.push(`🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ'} : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
+      } else {
         if (c.unknownSuspect) {
           lines.push(`👤 ผู้ก่อเหตุ : ไม่รู้ตัวผู้ก่อเหตุ`);
         } else {
@@ -365,19 +381,7 @@ for (let d = 1; d <= daysInMonth; d++) {
             lines.push(`👤 ผู้ก่อเหตุ : ${validSus.join(' / ')}`);
           }
         }
-     lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
-        if (c.is241) {
-          lines.push(`🔍 สภาพศพ : ${c.bodyCondition || '-'}`);
-        }
-        const wit = (c.witnesses || []).map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ');
-        lines.push(`🗣️ พยาน : ${wit || '-'}`);
       }
- const cctvLabel = c.cctv === 'มีกล้อง'
-        ? 'มีกล้องวงจรปิด'
-        : c.cctv === 'ไม่มีกล้อง'
-          ? 'ไม่มีกล้องวงจรปิด'
-          : (c.cctv || '-');
-      lines.push(`📹 กล้องวงจรปิด : ${cctvLabel}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
 
       navigator.clipboard.writeText(lines.join('\n'))
         .then(() => App.showToast('คัดลอกรายงาน LINE แล้ว'))
