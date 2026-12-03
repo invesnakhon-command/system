@@ -103,7 +103,7 @@ App.registry = (function () {
             ${matchedCases.length ? `
               <div class="space-y-2">
                 ${matchedCases.map(c => `
-                  <div onclick="App.registry.openModal('${c.id}')"
+                <div onclick="App.registry.openModal('${c.id}', true)"
                     class="p-3 rounded-xl border app-border bg-black/15 hover:border-amber-500/50 cursor-pointer transition space-y-1">
                     <div class="flex flex-wrap items-center justify-between gap-1.5">
                       <div class="flex items-center gap-1.5 min-w-0">
@@ -374,10 +374,12 @@ function openModal(id, readOnly = false) {
          <div class="sm:col-span-2"><b>📹 กล้อง CCTV:</b> ${App.escapeHtml(c.cctv)} ${c.cctvNote ? `(${App.escapeHtml(c.cctvNote)})` : ''}</div>
           ${c.additionalInfo ? `<div class="sm:col-span-2 whitespace-pre-wrap"><b>📝 ข้อมูลเพิ่มเติม:</b> ${App.escapeHtml(c.additionalInfo)}</div>` : ''}
         </div>
-      <div class="flex flex-wrap justify-end gap-2 pt-2">
+     <div class="flex flex-wrap justify-end gap-2 pt-2">
           <button onclick="App.registry.copyCaseLine('${c.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">📋 คัดลอกส่ง LINE</button>
-          <button onclick="App.registry.editCase('${c.id}')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">✏️ แก้ไขข้อมูล</button>
-          <button id="btn-del-case" onclick="App.registry.deleteCase('${c.id}')" class="px-3.5 py-2 rounded-xl bg-red-600/20 text-red-400 border border-red-500/40 text-xs font-bold">🗑️ ลบคดี</button>
+          ${!readOnly ? `
+            <button onclick="App.registry.editCase('${c.id}')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">✏️ แก้ไขข้อมูล</button>
+            <button id="btn-del-case" onclick="App.registry.deleteCase('${c.id}')" class="px-3.5 py-2 rounded-xl bg-red-600/20 text-red-400 border border-red-500/40 text-xs font-bold">🗑️ ลบคดี</button>
+          ` : ''}
         </div>
       </div>
     `;
