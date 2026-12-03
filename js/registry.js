@@ -137,27 +137,51 @@ App.registry = (function () {
               <button type="button" onclick="App.registry.selectSquad('${selectedSquad}')"
                 class="px-2 py-0.5 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
             </div>
-            ${matchedCases.length ? `
-              <div class="space-y-2">
-                ${matchedCases.map(c => `
-                  <div onclick="App.registry.openModal('${c.id}', true)"
-                    class="p-3 rounded-xl border app-border bg-black/15 hover:border-amber-500/50 cursor-pointer transition space-y-1">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${folderBadge(c.folder)}">เหตุ ${App.escapeHtml(c.folder || '111')}</span>
-                        <span class="font-bold text-xs truncate">${App.escapeHtml(c.type || 'ไม่ระบุประเภทเหตุ')}</span>
+         ${matchedCases.length ? `
+              <div class="space-y-2.5">
+                ${matchedCases.map(c => {
+                  const leftAccent = c.folder === '231'
+                    ? 'border-l-red-500'
+                    : c.folder === 'อนาจาร'
+                      ? 'border-l-emerald-500'
+                      : 'border-l-amber-500';
+                  const rawItems = c.items || c.lostItems || c.properties || [];
+                  const lostText = Array.isArray(rawItems)
+                    ? rawItems.map(it => (typeof it === 'string' ? it : (it?.name || it?.text || it?.detail || ''))).filter(Boolean).join(', ')
+                    : String(rawItems || '').trim();
+                  const incDate = App.formatThaiDate ? App.formatThaiDate(c.incidentDate, true) : (c.incidentDate || '-');
+                  const repDate = App.formatThaiDate ? App.formatThaiDate(c.reportDate, true) : (c.reportDate || '-');
+                  return `
+                    <div onclick="App.registry.openModal('${c.id}', true)"
+                      class="p-3.5 rounded-2xl border app-border border-l-4 ${leftAccent} bg-black/20 hover:border-amber-500/50 cursor-pointer transition space-y-1.5">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-md text-xs font-extrabold border shrink-0 ${folderBadge(c.folder)}">เหตุ ${App.escapeHtml(c.folder || '111')}</span>
+                        <span class="font-extrabold text-sm leading-snug">${App.escapeHtml(c.type || 'ไม่ระบุประเภทเหตุ')}</span>
                       </div>
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${statusBadge(c.status)}">${App.escapeHtml(c.status || 'อยู่ระหว่างสืบสวน')}</span>
+                      <div class="text-xs app-muted leading-relaxed">
+                        🎯 ${App.escapeHtml(App.formatAddress(c.location))}
+                      </div>
+                      <div class="text-xs leading-relaxed">
+                        🧑 ${c.folder === '231' && c.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}: ${App.escapeHtml(c.victim?.name || '-')}
+                        <span class="app-muted mx-1">|</span>
+                        👮 เวรสืบสวน: ${App.escapeHtml(c.detective || '-')}
+                      </div>
+                      ${lostText ? `
+                        <div class="text-xs text-amber-400 truncate">
+                          📦 ทรัพย์สินที่สูญหาย: ${App.escapeHtml(lostText)}
+                        </div>
+                      ` : ''}
+                      <div class="text-[11px] app-muted">
+                        ⏰ เหตุเกิด: ${App.escapeHtml(incDate)}${c.incidentTime ? ` ${App.escapeHtml(c.incidentTime)} น.` : ''} • 📹 ${App.escapeHtml(c.cctv || '-')}
+                      </div>
+                      <div class="mt-2 px-3 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-between gap-2">
+                        <div class="text-xs font-bold text-rose-400 shrink-0">🚨 รับแจ้งเหตุ</div>
+                        <div class="text-base font-extrabold text-rose-300 text-center">${App.escapeHtml(repDate)}</div>
+                        <div class="text-xs font-semibold app-muted shrink-0">${App.escapeHtml(c.reportTime || '--:--')} น.</div>
+                      </div>
                     </div>
-                    <div class="text-[11px] app-muted">
-                      ⏰ ${App.escapeHtml(c.incidentDate || '-')}${c.incidentTime ? ` เวลา ${App.escapeHtml(c.incidentTime)} น.` : ''}
-                      ${c.detective ? ` • 🕵️ ${App.escapeHtml(c.detective)}` : ''}
-                    </div>
-                    <div class="text-[11px] app-muted truncate">
-                      📍 ${App.escapeHtml(App.formatAddress(c.location))}
-                    </div>
-                  </div>
-                `).join('')}
+                  `;
+                }).join('')}
               </div>
             ` : `<div class="text-xs app-muted text-center py-3">ยังไม่มีคดีใน ${App.escapeHtml(selectedSquad)}</div>`}
           </div>
