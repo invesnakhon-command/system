@@ -579,7 +579,80 @@ function render() {
     }
   }
 
+let lastSavedNote = null;
+
+  function openSaveToNotesModal(lineText, extraText, titleText) {
+    const cleanLine = String(lineText || '').trim();
+    const cleanExtra = String(extraText || '').trim();
+    if (!cleanLine && !cleanExtra) return;
+
+    const fullText = cleanExtra
+      ? `${cleanLine}\n\n────────────────────\n📝 ข้อมูลเพิ่มเติม :\n${cleanExtra}`
+      : cleanLine;
+
+    lastSavedNote = {
+      title: titleText || 'บันทึกเหตุ สภ.เมืองนครศรีธรรมราช',
+      text: fullText
+    };
+
+    const html = `
+      <div class="space-y-3">
+        <div class="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+          <span class="text-xl shrink-0">✅</span>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-emerald-400">บันทึกข้อมูลคดีเรียบร้อยแล้ว</p>
+            <p class="text-xs app-muted">ต้องการส่งสำเนาข้อความ${cleanExtra ? ' (รวมข้อมูลเพิ่มเติม)' : ''} ไปเก็บในแอปโน้ตไหม?</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl border app-border bg-black/20 p-3 max-h-56 overflow-y-auto">
+          <pre class="text-xs whitespace-pre-wrap break-words font-sans leading-relaxed">${App.escapeHtml(fullText)}</pre>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="App.incident.shareToNotes()"
+            class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+            <span>📝</span><span>ส่งเข้าแอปโน้ต</span>
+          </button>
+          <button type="button" onclick="App.closeModal()"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border app-border app-muted hover:border-slate-400 active:scale-[0.98] transition">
+            ปิด
+          </button>
+        </div>
+      </div>
+    `;
+
+    App.openModal('เก็บสำเนาลงแอปโน้ต', html);
+  }
+
+  async function shareToNotes() {
+    if (!lastSavedNote) return;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: lastSavedNote.title,
+          text: lastSavedNote.text
+        });
+        App.closeModal();
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    // กรณีเปิดบนคอมพิวเตอร์หรือเบราว์เซอร์ที่ไม่รองรับ Share Sheet: คัดลอกทั้งหมดแทน
+    try {
+      await navigator.clipboard.writeText(lastSavedNote.text);
+      App.showToast('คัดลอกข้อความ (รวมข้อมูลเพิ่มเติม) แล้ว วางในแอปโน้ตได้เลย', 'success');
+    } catch (_) {
+      App.showToast('ไม่สามารถเปิดหน้าต่างแชร์ได้ กรุณาคัดลอกจากช่องตัวอย่าง', 'error');
+    }
+    App.closeModal();
+  }
+
   return {
+    shareToNotes,
     render,
     switchFolder(folder) {
       App.state.activeFolder = folder;
@@ -808,11 +881,26 @@ function render() {
         App.showToast('บันทึกข้อมูลคดีใหม่สำเร็จ ปลดล็อกปุ่มคัดลอกแล้ว');
       }
 
-      f.savedId = payload.id;
+     f.savedId = payload.id;
       f.isSaved = true;
       App.syncCase(payload);
       App.updateTotalBadge();
       render();
+
+      const activeFolder = App.state.activeFolder;
+      const noteLineText = buildLinePreview(activeFolder);
+      const noteExtraText = String(
+        f.extraInfo ||
+        f.additionalInfo ||
+        f.moreInfo ||
+        f.additionalNotes ||
+        f.extra ||
+        f.notes ||
+        f.remark ||
+        ''
+      ).trim();
+      const noteTitle = `บันทึกเหตุ ${f.incidentType || activeFolder || ''}`.trim();
+      openSaveToNotesModal(noteLineText, noteExtraText, noteTitle);
     },
     copyLine() {
       const folder = App.state.activeFolder;
