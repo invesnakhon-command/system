@@ -8,8 +8,8 @@ App.TAB_META = {
     icon: '<img src="./icon-registry.png" alt="ทะเบียนคดี" class="w-8 h-8 object-contain icon-3d" />'
   },
   dashboard: {
-    title: 'แดชบอร์ดสถิติคดี',
-    icon: '<img src="./icon-dashboard.png" alt="แดชบอร์ด" class="w-8 h-8 object-contain icon-3d" />'
+    title: 'แบบฟอร์ม',
+    icon: '<img src="./icon-dashboard.png" alt="แบบฟอร์ม" class="w-8 h-8 object-contain icon-3d" />'
   },
   suspects: {
     title: 'ประวัติผู้ต้องหา',
