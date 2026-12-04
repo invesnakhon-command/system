@@ -5,14 +5,6 @@ App.dashboard = (function () {
  const FORMS_LIST = [
     {
       id: 'form-1',
-      title: 'กระดาษเปล่า',
-      category: 'แบบฟอร์มทั่วไป',
-      desc: '',
-      wordUrl: './forms/กระดาษเปล่า.docx',
-      pdfUrl: './forms/กระดาษเปล่า.pdf'
-    },
-    {
-      id: 'form-2',
       title: 'บันทึกการตรวจค้น สมัครใจ',
       category: 'ตรวจค้น/ตรวจยึด',
       desc: '',
@@ -20,7 +12,7 @@ App.dashboard = (function () {
       pdfUrl: './forms/บันทึกการตรวจค้น สมัครใจ.pdf'
     },
     {
-      id: 'form-3',
+      id: 'form-2',
       title: 'บันทึกการตรวจค้น',
       category: 'ตรวจค้น/ตรวจยึด',
       desc: '',
@@ -28,7 +20,7 @@ App.dashboard = (function () {
       pdfUrl: './forms/บันทึกการตรวจค้น.pdf'
     },
     {
-      id: 'form-4',
+      id: 'form-3',
       title: 'บันทึกการตรวจยึด',
       category: 'ตรวจค้น/ตรวจยึด',
       desc: '',
@@ -36,7 +28,7 @@ App.dashboard = (function () {
       pdfUrl: './forms/บันทึกการตรวจยึด.pdf'
     },
     {
-      id: 'form-5',
+      id: 'form-4',
       title: 'มาตรา 22',
       category: 'มาตรา 22 / 23',
       desc: '',
@@ -44,7 +36,7 @@ App.dashboard = (function () {
       pdfUrl: './forms/มาตรา 22.pdf'
     },
     {
-      id: 'form-6',
+      id: 'form-5',
       title: 'มาตรา 23',
       category: 'มาตรา 22 / 23',
       desc: '',
@@ -52,7 +44,7 @@ App.dashboard = (function () {
       pdfUrl: './forms/มาตรา 23.pdf'
     },
     {
-      id: 'form-7',
+      id: 'form-6',
       title: 'มาตรา 23 แบบพิมพ์',
       category: 'มาตรา 22 / 23',
       desc: '',
@@ -60,7 +52,7 @@ App.dashboard = (function () {
       pdfUrl: ''
     },
     {
-      id: 'form-8',
+      id: 'form-7',
       title: 'หนังสือขอตรวจสอบกล้องวงจรปิด ธนาคาร',
       category: 'กล้องวงจรปิด/หมายเรียก',
       desc: '',
@@ -68,7 +60,7 @@ App.dashboard = (function () {
       pdfUrl: ''
     },
     {
-      id: 'form-9',
+      id: 'form-8',
       title: 'หนังสือขอตรวจสอบกล้องวงจรปิด ร้านสะดวกซื้อ',
       category: 'กล้องวงจรปิด/หมายเรียก',
       desc: '',
@@ -76,7 +68,7 @@ App.dashboard = (function () {
       pdfUrl: ''
     },
     {
-      id: 'form-10',
+      id: 'form-9',
       title: 'หนังสือขอตรวจสอบกล้องวงจรปิด ห้างสรรพสินค้า',
       category: 'กล้องวงจรปิด/หมายเรียก',
       desc: '',
@@ -84,7 +76,7 @@ App.dashboard = (function () {
       pdfUrl: ''
     },
     {
-      id: 'form-11',
+      id: 'form-10',
       title: 'หมายเรียกพยานวัตถุ กล้องวงจรปิด',
       category: 'กล้องวงจรปิด/หมายเรียก',
       desc: '',
@@ -92,12 +84,20 @@ App.dashboard = (function () {
       pdfUrl: ''
     },
     {
-      id: 'form-12',
+      id: 'form-11',
       title: 'หนังสือส่งตรวจปัสสาวะ แบบใหม่',
       category: 'ส่งตรวจปัสสาวะ',
       desc: '',
       wordUrl: './forms/หนังสือส่งตรวจปัสสาวะ แบบใหม่.docx',
       pdfUrl: './forms/หนังสือส่งตรวจปัสสาวะ แบบใหม่.pdf'
+    },
+    {
+      id: 'form-12',
+      title: 'กระดาษเปล่า',
+      category: 'แบบฟอร์มทั่วไป',
+      desc: '',
+      wordUrl: './forms/กระดาษเปล่า.docx',
+      pdfUrl: './forms/กระดาษเปล่า.pdf'
     }
   ];
   const state = {
@@ -122,45 +122,53 @@ App.dashboard = (function () {
     });
   }
 
-  function render() {
+ function render() {
     const container = document.getElementById('tab-dashboard');
     if (!container) return;
 
     const categories = getCategories();
     const list = getFilteredForms();
 
+    const getCatStyle = (cat) => {
+      if (cat === 'ตรวจค้น/ตรวจยึด') return { icon: '📋', chip: 'bg-amber-500/12 text-amber-400 border-amber-500/30', iconBg: 'bg-amber-500/15 border-amber-500/30' };
+      if (cat === 'มาตรา 22 / 23') return { icon: '⚖️', chip: 'bg-indigo-500/12 text-indigo-400 border-indigo-500/30', iconBg: 'bg-indigo-500/15 border-indigo-500/30' };
+      if (cat === 'กล้องวงจรปิด/หมายเรียก') return { icon: '📹', chip: 'bg-sky-500/12 text-sky-400 border-sky-500/30', iconBg: 'bg-sky-500/15 border-sky-500/30' };
+      if (cat === 'ส่งตรวจปัสสาวะ') return { icon: '🧪', chip: 'bg-emerald-500/12 text-emerald-400 border-emerald-500/30', iconBg: 'bg-emerald-500/15 border-emerald-500/30' };
+      return { icon: '📄', chip: 'bg-slate-500/15 app-muted app-border', iconBg: 'bg-slate-500/15 app-border' };
+    };
+
     container.innerHTML = `
       <div class="space-y-4">
-        <!-- ส่วนหัวและช่องค้นหา -->
-        <div class="app-surface border app-border rounded-2xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-xl">📁</div>
-              <div>
-                <h2 class="font-bold text-base leading-tight">คลังแบบฟอร์มเอกสาร</h2>
-                <p class="text-xs app-muted">เลือกดาวน์โหลดแบบฟอร์มต้นฉบับในรูปแบบ Word (.docx) หรือ PDF ได้ทันที</p>
+        <!-- แผงหัวข้อ ค้นหา และตัวกรองหมวดหมู่ -->
+        <div class="dash-card space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-lg shrink-0">📁</div>
+              <div class="min-w-0">
+                <h2 class="font-bold text-sm sm:text-base leading-tight truncate">คลังแบบฟอร์มเอกสาร</h2>
+                <p class="text-[11px] app-muted truncate">แตะเพื่อดาวน์โหลด Word หรือเปิดดูไฟล์ PDF</p>
               </div>
             </div>
-            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/35">
-              ทั้งหมด ${list.length} รายการ
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+              ${list.length} รายการ
             </span>
           </div>
 
           <input id="forms-search-input" type="text" class="field-input"
             value="${App.escapeHtml(state.query)}"
-            placeholder="🔍 ค้นหาชื่อแบบฟอร์ม หรือรายละเอียด..."
+            placeholder="🔍 ค้นหาชื่อแบบฟอร์ม..."
             oninput="App.dashboard.setQuery(this.value)" />
 
-          <!-- ปุ่มกรองหมวดหมู่ -->
+          <!-- ปุ่มกรองหมวดหมู่แบบกะทัดรัด -->
           <div class="flex flex-wrap gap-1.5">
             ${categories.map(cat => {
               const active = state.category === cat;
               const label = cat === 'all' ? 'ทั้งหมด' : cat;
               return `
                 <button type="button" onclick="App.dashboard.setCategory('${App.escapeHtml(cat)}')"
-                  class="px-3 py-1 rounded-full text-xs font-bold border transition ${active
-                    ? 'bg-emerald-500 text-slate-950 border-emerald-500'
-                    : 'app-border app-muted hover:border-emerald-500/50'}">
+                  class="px-3 py-1.5 rounded-full text-xs font-semibold border transition active:scale-95 ${active
+                    ? 'bg-emerald-500 text-slate-950 border-emerald-500 font-bold shadow-sm'
+                    : 'app-border app-muted hover:border-emerald-500/40'}">
                   ${App.escapeHtml(label)}
                 </button>
               `;
@@ -168,40 +176,44 @@ App.dashboard = (function () {
           </div>
         </div>
 
-        <!-- รายการการ์ดแบบฟอร์ม -->
+        <!-- รายการการ์ดแบบฟอร์ม (สไตล์โมเดิร์น สบายตา แถวละ 2 ปุ่มสูงสุด) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          ${list.length ? list.map((f, idx) => `
-            <div class="${idx % 2 === 0 ? 'tone-dark' : 'tone-light'} accent-green flex flex-col justify-between gap-3">
-              <div class="space-y-1">
-                <div class="flex items-start justify-between gap-2">
-                  <h3 class="font-bold text-sm leading-snug">${App.escapeHtml(f.title)}</h3>
-                  ${f.category ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">${App.escapeHtml(f.category)}</span>` : ''}
+          ${list.length ? list.map(f => {
+            const st = getCatStyle(f.category);
+            return `
+              <div class="dash-card !p-3.5 sm:!p-4 flex flex-col justify-between gap-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-10 h-10 rounded-xl border flex items-center justify-center text-lg shrink-0 ${st.iconBg}">
+                    ${st.icon}
+                  </div>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <h3 class="font-bold text-sm leading-snug">${App.escapeHtml(f.title)}</h3>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${f.category ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${st.chip}">${App.escapeHtml(f.category)}</span>` : ''}
+                    </div>
+                    ${f.desc ? `<p class="text-xs app-muted leading-relaxed pt-0.5">${App.escapeHtml(f.desc)}</p>` : ''}
+                  </div>
                 </div>
-                ${f.desc ? `<p class="text-xs app-muted leading-relaxed">${App.escapeHtml(f.desc)}</p>` : ''}
-              </div>
 
-              <!-- ปุ่มดาวน์โหลด Word / PDF -->
-              <div class="flex flex-wrap gap-2 pt-2 border-t app-border">
-                ${f.wordUrl ? `
-                  <a href="${encodeURI(f.wordUrl)}" download
-                    class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition flex items-center justify-center gap-1.5 text-center">
-                    <span>📘</span><span>ดาวน์โหลด Word</span>
-                  </a>
-                ` : ''}
-                ${f.pdfUrl ? `
-                  <a href="${encodeURI(f.pdfUrl)}" target="_blank" rel="noopener"
-                    class="py-2 px-3 rounded-xl text-xs font-bold border border-red-500/40 bg-red-500/15 text-red-400 hover:bg-red-500/25 transition flex items-center justify-center gap-1">
-                    <span>👁️</span><span>เปิดดู PDF</span>
-                  </a>
-                  <a href="${encodeURI(f.pdfUrl)}" download
-                    class="flex-1 min-w-[120px] py-2 px-3 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white transition flex items-center justify-center gap-1.5 text-center">
-                    <span>📕</span><span>ดาวน์โหลด PDF</span>
-                  </a>
-                ` : ''}
+                <!-- ปุ่มควบคุมสูงสุด 2 ปุ่ม เรียงแถวเดียว -->
+                <div class="flex items-center gap-2 pt-2.5 border-t app-border">
+                  ${f.wordUrl ? `
+                    <a href="${encodeURI(f.wordUrl)}" download
+                      class="flex-1 py-2 px-3 rounded-xl text-xs font-bold border border-blue-500/35 bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                      <span>📘</span><span>ดาวน์โหลด Word</span>
+                    </a>
+                  ` : ''}
+                  ${f.pdfUrl ? `
+                    <a href="${encodeURI(f.pdfUrl)}" target="_blank" rel="noopener"
+                      class="shrink-0 min-w-[92px] py-2 px-3.5 rounded-xl text-xs font-bold border border-rose-500/40 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                      <span>👁️</span><span>pdf</span>
+                    </a>
+                  ` : ''}
+                </div>
               </div>
-            </div>
-          `).join('') : `
-            <div class="md:col-span-2 tone-dark accent-green text-center py-8 app-muted text-sm">
+            `;
+          }).join('') : `
+            <div class="md:col-span-2 dash-card text-center py-8 app-muted text-sm">
               ไม่พบแบบฟอร์มตามคำค้นหาที่เลือก
             </div>
           `}
