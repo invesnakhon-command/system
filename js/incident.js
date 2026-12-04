@@ -116,8 +116,8 @@ function stripRank(str) {
       bodyCondition: '',
      unknownSuspect: false,
       suspects: [{ name: '', age: '', weapon: '', vehicle: '' }],
-      witnesses: [{ name: '', age: '', contact: '' }],
-     cctv: 'มีกล้อง',
+     witnesses: [{ name: '', age: '', contact: '' }],
+      cctv: '',
       cctvNote: '',
       additionalInfo: ''
     };
@@ -202,12 +202,14 @@ lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
       lines.push(`🗣️ พยาน : ${validWit.length ? validWit.map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ') : '-'}`);
     }
 
-    const cctvLabel = f.cctv === 'มีกล้อง'
-      ? 'มีกล้องวงจรปิด'
-      : f.cctv === 'ไม่มีกล้อง'
-        ? 'ไม่มีกล้องวงจรปิด'
-        : (f.cctv || '-');
-    lines.push(`📹 กล้องวงจรปิด : ${cctvLabel}${f.cctvNote ? ` (${f.cctvNote})` : ''}`);
+  if (f.cctv) {
+      const cctvLabel = f.cctv === 'มีกล้อง'
+        ? 'มีกล้องวงจรปิด'
+        : f.cctv === 'ไม่มีกล้อง'
+          ? 'ไม่มีกล้องวงจรปิด'
+          : f.cctv;
+      lines.push(`📹 กล้องวงจรปิด : ${cctvLabel}${f.cctvNote ? ` (${f.cctvNote})` : ''}`);
+    }
 
     if (folder !== '231') {
       const validSus = f.suspects.filter(s => s.name.trim() || s.age.trim() || (s.vehicle || '').trim());
@@ -832,8 +834,9 @@ let lastSavedNote = null;
       render();
     },
     setCctv(val) {
-      forms[App.state.activeFolder].cctv = val;
-      forms[App.state.activeFolder].isSaved = false;
+      const f = forms[App.state.activeFolder];
+      f.cctv = (f.cctv === val) ? '' : val;
+      f.isSaved = false;
       render();
     },
     saveCase() {
@@ -889,17 +892,8 @@ let lastSavedNote = null;
 
       const activeFolder = App.state.activeFolder;
       const noteLineText = buildLinePreview(activeFolder);
-      const noteExtraText = String(
-        f.extraInfo ||
-        f.additionalInfo ||
-        f.moreInfo ||
-        f.additionalNotes ||
-        f.extra ||
-        f.notes ||
-        f.remark ||
-        ''
-      ).trim();
-      const noteTitle = `บันทึกเหตุ ${f.incidentType || activeFolder || ''}`.trim();
+     const noteExtraText = String(f.additionalInfo || '').trim();
+      const noteTitle = `บันทึกเหตุ ${f.type || activeFolder || ''}`.trim();
       openSaveToNotesModal(noteLineText, noteExtraText, noteTitle);
     },
     copyLine() {
@@ -951,9 +945,9 @@ let lastSavedNote = null;
         details: c.details || '',
         bodyCondition: c.bodyCondition || '',
         unknownSuspect: !!c.unknownSuspect,
-        suspects,
+       suspects,
         witnesses,
-      cctv: c.cctv || 'มีกล้อง',
+        cctv: c.cctv || '',
         cctvNote: c.cctvNote || '',
         additionalInfo: c.additionalInfo || ''
       };
