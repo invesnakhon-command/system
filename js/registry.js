@@ -93,7 +93,7 @@ App.registry = (function () {
           </div>
         </div>
 
-       <div class="grid grid-cols-3 gap-2.5">
+      <div class="grid grid-cols-3 gap-2.5">
           ${SQUAD_CONFIG.map(sq => {
             const count = getCasesBySquad(sq.id).length;
             const isSelected = selectedSquad === sq.id;
@@ -101,26 +101,26 @@ App.registry = (function () {
               <button type="button" onclick="App.registry.selectSquad('${sq.id}')"
                 class="group relative overflow-hidden p-3 rounded-2xl border text-left transition-all duration-200 active:scale-[0.97] ${isSelected ? sq.activeBg : sq.cardBg}">
                 <!-- แถบแสงด้านบน -->
-                <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${sq.topBar} ${isSelected ? 'opacity-100' : 'opacity-50'}"></div>
-                <!-- แสงฟุ้งพื้นหลังมุมขวาบน -->
-                <div class="pointer-events-none absolute -top-5 -right-5 w-16 h-16 rounded-full blur-2xl ${sq.glow}"></div>
-                <!-- กราฟิกหมายเลข ชป. แบบโปร่งแสงด้านหลัง -->
-                <div class="pointer-events-none select-none absolute -right-1 -bottom-3 font-black italic text-[72px] leading-none tracking-tighter ${sq.watermark} transition-all duration-300 ${isSelected ? 'opacity-25 scale-105' : 'opacity-[0.14] group-hover:opacity-20'}">
+                <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${sq.topBar} ${isSelected ? 'opacity-100' : 'opacity-60'}"></div>
+                <!-- แสงฟุ้งพื้นหลังมุมขวาล่าง -->
+                <div class="pointer-events-none absolute -bottom-4 -right-2 w-20 h-20 rounded-full blur-2xl ${sq.glow}"></div>
+                <!-- กราฟิกหมายเลข ชป. ขยับเข้าในกรอบและเพิ่มความชัด -->
+                <div class="pointer-events-none select-none absolute right-2 bottom-0.5 font-black italic text-[62px] leading-none tracking-tighter drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)] ${sq.watermark} transition-all duration-300 ${isSelected ? 'opacity-45 scale-105' : 'opacity-[0.28] group-hover:opacity-35'}">
                   ${sq.num}
                 </div>
 
                 <!-- เนื้อหาหลักด้านหน้า -->
-                <div class="relative z-10 flex flex-col justify-between min-h-[76px]">
-                  <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-extrabold w-fit ${sq.badge}">
-                    <span class="w-1.5 h-1.5 rounded-full ${sq.dot}"></span>
-                    ${sq.label}
-                  </div>
-                  <div class="mt-2 flex items-baseline justify-between gap-1">
-                    <div class="flex items-baseline gap-1">
-                      <span class="text-2xl font-black leading-none tracking-tight">${count}</span>
-                      <span class="text-[10px] font-semibold app-muted">คดี</span>
+                <div class="relative z-10 flex flex-col justify-between min-h-[82px]">
+                  <div class="flex items-center justify-between gap-1">
+                    <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${sq.badge}">
+                      <span class="w-1.5 h-1.5 rounded-full ${sq.dot}"></span>
+                      ${sq.label}
                     </div>
                     <span class="text-[10px] app-muted transition-transform duration-200 ${isSelected ? 'rotate-180' : ''}">▼</span>
+                  </div>
+                  <div class="mt-3 flex items-baseline gap-1">
+                    <span class="text-2xl font-black leading-none tracking-tight">${count}</span>
+                    <span class="text-[11px] font-semibold app-muted">คดี</span>
                   </div>
                 </div>
               </button>
