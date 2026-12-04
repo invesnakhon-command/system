@@ -47,6 +47,11 @@
   --preview-bg: #f8fafc;
 }
 
+html,
+body {
+  touch-action: manipulation;
+}
+
 body {
   background-color: var(--bg-body);
   color: var(--text-main);
@@ -667,9 +672,26 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   color: #c084fc !important;
 }
 
+/* ซ่อนแถบเมนู 4 แท็บด้านล่างอัตโนมัติขณะกำลังพิมพ์ */
+#mobile-nav.keyboard-hidden {
+  display: none !important;
+}
+
 @media (max-width: 1023px) {
   main {
     padding-bottom: 6.5rem !important;
+  }
+
+  /* บังคับฟอนต์ช่องกรอก 16px บนมือถือ เพื่อป้องกัน iPhone ขยายหน้าจออัตโนมัติตอนแตะพิมพ์ */
+  .field-input,
+  input[type="text"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="date"],
+  input[type="time"],
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 
