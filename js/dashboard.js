@@ -208,19 +208,19 @@ App.dashboard = (function () {
                   ` : '')}
                 </div>
 
-                <!-- ปุ่มดาวน์โหลด Word / PDF -->
+               <!-- ปุ่มดาวน์โหลด Word / PDF -->
                 <div class="flex items-center gap-2 pt-2.5 border-t app-border">
                   ${f.wordUrl ? `
-                    <a href="${encodeURI(f.wordUrl)}" download
+                    <button type="button" onclick="App.dashboard.downloadFile('${f.id}', 'word')"
                       class="flex-1 py-2 px-3 rounded-xl text-xs font-bold border border-blue-500/35 bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
                       <span>📘</span><span>ดาวน์โหลด Word</span>
-                    </a>
+                    </button>
                   ` : ''}
                   ${f.pdfUrl ? `
-                    <a href="${encodeURI(f.pdfUrl)}" download
+                    <button type="button" onclick="App.dashboard.downloadFile('${f.id}', 'pdf')"
                       class="flex-1 py-2 px-3 rounded-xl text-xs font-bold border border-rose-500/35 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
                       <span>📕</span><span>ดาวน์โหลด PDF</span>
-                    </a>
+                    </button>
                   ` : ''}
                 </div>
               </div>
@@ -253,10 +253,10 @@ App.dashboard = (function () {
               class="px-3 py-1.5 rounded-xl text-xs font-bold border border-sky-500/40 bg-sky-500/15 text-sky-400 hover:bg-sky-500/25 transition">
               ⛶ เปิดเต็มจอ
             </a>
-            <a href="${encodeURI(f.wordUrl)}" download
+           <button type="button" onclick="App.dashboard.downloadFile('${f.id}', 'word')"
               class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition">
               📘 ดาวน์โหลด Word
-            </a>
+            </button>
           </div>
         </div>
         <div class="rounded-xl overflow-hidden border app-border bg-white">
@@ -268,9 +268,54 @@ App.dashboard = (function () {
     App.openModal(`ตัวอย่างเอกสาร: ${f.title}`, html);
   }
 
+  async function downloadFile(id, type) {
+    const f = FORMS_LIST.find(item => item.id === id);
+    if (!f) return;
+    const url = type === 'pdf' ? f.pdfUrl : f.wordUrl;
+    if (!url) return;
+
+    const encodedUrl = encodeURI(url);
+    const fileName = url.split('/').pop() || (type === 'pdf' ? 'document.pdf' : 'document.docx');
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    // บน iPhone / iPad: เปิดหน้าต่างบันทึก/แชร์ไฟล์ของ iOS (มีปุ่มกากบาท X ปิดกลับหน้าแบบฟอร์มได้ทันที)
+    if (isIOS) {
+      try {
+        App.showToast('กำลังเตรียมไฟล์...', 'info');
+        const res = await fetch(encodedUrl);
+        if (!res.ok) throw new Error('Fetch failed');
+        const blob = await res.blob();
+        const mime = type === 'pdf'
+          ? 'application/pdf'
+          : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        const file = new File([blob], fileName, { type: mime });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: f.title });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      // กรณีสำรองบน iOS: เปิดผ่านแท็บซ้อน (จะมีปุ่ม "เสร็จสิ้น" มุมซ้ายบนให้กดกลับแอป)
+      window.open(encodedUrl, '_blank', 'noopener');
+      return;
+    }
+
+    // Android และคอมพิวเตอร์: ดาวน์โหลดลงเครื่องตามปกติ
+    const a = document.createElement('a');
+    a.href = encodedUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   return {
     render,
     previewWord,
+    downloadFile,
     setQuery(val) {
       state.query = val;
       render();
