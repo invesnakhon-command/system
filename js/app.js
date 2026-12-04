@@ -38,6 +38,9 @@ App.updateTotalBadge = function () {
 App.switchTab = function (tabName) {
   App.state.activeTab = tabName;
 
+  const mobileNav = document.getElementById('mobile-nav');
+  if (mobileNav) mobileNav.classList.remove('keyboard-hidden');
+
   document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
   const target = document.getElementById(`tab-${tabName}`);
   if (target) target.classList.remove('hidden');
@@ -165,10 +168,56 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    window.addEventListener('pageshow', (e) => {
+   window.addEventListener('pageshow', (e) => {
       if (e.persisted && App.state.activeTab === 'incident') {
         restoreIncidentPosition();
       }
     });
   })();
+
+  // ซ่อนแถบเมนู 4 แท็บด้านล่างอัตโนมัติเมื่อกำลังกรอกข้อมูลในหน้าบันทึกเหตุ (iPhone & Android)
+  (function setupHideNavOnIncidentTyping() {
+    const mobileNav = document.getElementById('mobile-nav');
+    if (!mobileNav) return;
+
+    let hideTimer = null;
+    const isIncidentInput = (el) => {
+      if (!el || !el.matches) return false;
+      const panel = document.getElementById('tab-incident');
+      return panel && panel.contains(el) && el.matches('input, textarea, select');
+    };
+
+    document.addEventListener('focusin', (e) => {
+      if (App.state.activeTab === 'incident' && isIncidentInput(e.target)) {
+        clearTimeout(hideTimer);
+        mobileNav.classList.add('keyboard-hidden');
+      }
+    });
+
+    document.addEventListener('focusout', () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (!isIncidentInput(document.activeElement)) {
+          mobileNav.classList.remove('keyboard-hidden');
+        }
+      }, 150);
+    });
+
+    // กรณีผู้ใช้ Android กดปุ่มย้อนกลับเพื่อปิดคีย์บอร์ดโดยไม่หลุด Focus ให้คืนแถบเมนูทันที
+    if (window.visualViewport) {
+      let maxH = window.visualViewport.height;
+      window.visualViewport.addEventListener('resize', () => {
+        const h = window.visualViewport.height;
+        if (h > maxH) maxH = h;
+        if (h >= maxH - 60) {
+          mobileNav.classList.remove('keyboard-hidden');
+        } else if (App.state.activeTab === 'incident' && isIncidentInput(document.activeElement)) {
+          mobileNav.classList.add('keyboard-hidden');
+        }
+      });
+    }
+  })();
+
+  // ป้องกันการถ่างนิ้วซูมหน้าจอบน iOS Safari / PWA
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 });
