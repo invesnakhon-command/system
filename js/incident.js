@@ -59,12 +59,35 @@ App.incident = (function () {
     'ส.ต.อ.สุกฤษฎิ์ฯ'
   ];
 
-  function stripRank(str) {
+function stripRank(str) {
     return String(str || '')
       .trim()
       .replace(/^(ว่าที่\s*)?(พล\.?\s*ต\.?\s*[อทต]\.?|พ\.?\s*ต\.?\s*[อทต]\.?|ร\.?\s*ต\.?\s*[อทต]\.?|จ\.?\s*ส\.?\s*ต\.?|ด\.?\s*ต\.?|ส\.?\s*ต\.?\s*[อทต]\.?)\s*(หญิง\s*)?/g, '')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function parseDetectiveInput(val) {
+    const commaParts = String(val || '').split(',');
+    const picked = commaParts.slice(0, -1).map(s => s.trim()).filter(Boolean);
+    let tail = (commaParts[commaParts.length - 1] || '').trimStart();
+
+    // แยกชื่อเวรสืบสวนที่เลือกไว้แล้วออกจากคำที่กำลังพิมพ์ต่อ (แม้ไม่ได้พิมพ์เครื่องหมาย , คั่น)
+    let matched = true;
+    while (matched && tail) {
+      matched = false;
+      const found = DETECTIVES.find(d => tail.startsWith(d) && tail.length > d.length);
+      if (found) {
+        picked.push(found);
+        tail = tail.slice(found.length).trimStart();
+        matched = true;
+      }
+    }
+
+    return {
+      picked,
+      rawQ: tail.trim().replace(/\s+/g, ' ')
+    };
   }
 
   function createEmptyForm(folder) {
@@ -614,15 +637,13 @@ function render() {
       }
       refreshPreviewOnly();
     },
-    onDetectiveInput(val) {
+   onDetectiveInput(val) {
       forms[App.state.activeFolder].detective = val;
       refreshPreviewOnly();
       const box = document.getElementById('detective-suggestions');
       if (!box) return;
 
-      const parts = val.split(',');
-      const alreadyPicked = parts.slice(0, -1).map(s => s.trim()).filter(Boolean);
-      const rawQ = (parts[parts.length - 1] || '').trim().replace(/\s+/g, ' ');
+      const { picked: alreadyPicked, rawQ } = parseDetectiveInput(val);
 
       if (!rawQ) {
         box.innerHTML = '';
@@ -659,14 +680,17 @@ function render() {
       const name = DETECTIVES[idx];
       if (!name) return;
       const currentVal = forms[App.state.activeFolder].detective || '';
-      const parts = currentVal.split(',');
-      const prefix = parts.slice(0, -1).map(s => s.trim()).filter(Boolean);
-      prefix.push(name);
-      const finalVal = prefix.join(', ');
+      const { picked } = parseDetectiveInput(currentVal);
+      if (!picked.includes(name)) picked.push(name);
+      const finalVal = picked.join(', ');
 
       forms[App.state.activeFolder].detective = finalVal;
       const input = document.getElementById('detective-input');
-      if (input) input.value = finalVal;
+      if (input) {
+        input.value = finalVal;
+        input.focus();
+        input.setSelectionRange(finalVal.length, finalVal.length);
+      }
       const box = document.getElementById('detective-suggestions');
       if (box) {
         box.innerHTML = '';
