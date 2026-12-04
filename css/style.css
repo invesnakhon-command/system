@@ -701,3 +701,80 @@ border: none !important;
   background: linear-gradient(180deg, rgba(168, 85, 247, 0.24) 0%, rgba(168, 85, 247, 0.09) 100%) !important;
   color: #7e22ce !important;
 }
+
+/* ===== หน้ากระดาษ A4 สำหรับดูตัวอย่างและพิมพ์บันทึกการตรวจยึด ===== */
+.a4-paper {
+  background: #ffffff;
+  color: #000000;
+  font-family: 'TH SarabunPSK', 'Sarabun', sans-serif;
+  font-size: 16pt;
+  line-height: 1.45;
+  width: 100%;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 18mm 20mm 16mm 22mm;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+}
+
+.a4-paper .doc-title {
+  text-align: center;
+  font-weight: 700;
+  font-size: 18pt;
+  margin-bottom: 10px;
+}
+
+.a4-paper .doc-row {
+  margin-bottom: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.a4-paper .doc-label {
+  font-weight: 700;
+}
+
+.a4-paper .doc-sig-block {
+  margin-top: 22px;
+  font-size: 15pt;
+  line-height: 1.6;
+}
+
+.a4-paper .doc-sig-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 14px;
+  margin-top: 6px;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #seizure-print-sheet,
+  #seizure-print-sheet * {
+    visibility: visible !important;
+  }
+
+  #seizure-print-sheet {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 !important;
+    padding: 18mm 20mm 16mm 22mm !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    z-index: 99999 !important;
+  }
+}
