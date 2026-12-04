@@ -195,12 +195,17 @@ App.dashboard = (function () {
                       ${f.desc ? `<p class="text-xs app-muted leading-relaxed pt-0.5">${App.escapeHtml(f.desc)}</p>` : ''}
                     </div>
                   </div>
-                  ${f.pdfUrl ? `
+                ${f.pdfUrl ? `
                     <a href="${encodeURI(f.pdfUrl)}" target="_blank" rel="noopener" title="เปิดดูไฟล์ PDF"
                       class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-rose-500/35 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 active:scale-95 transition flex items-center gap-1">
                       <span>👁️</span><span>PDF</span>
                     </a>
-                  ` : ''}
+                  ` : (f.wordUrl ? `
+                    <button type="button" onclick="App.dashboard.previewWord('${f.id}')" title="ดูตัวอย่างเอกสาร Word"
+                      class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-blue-500/35 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 active:scale-95 transition flex items-center gap-1">
+                      <span>👁️</span><span>Word</span>
+                    </button>
+                  ` : '')}
                 </div>
 
                 <!-- ปุ่มดาวน์โหลด Word / PDF -->
@@ -230,8 +235,42 @@ App.dashboard = (function () {
     `;
   }
 
+ function previewWord(id) {
+    const f = FORMS_LIST.find(item => item.id === id);
+    if (!f || !f.wordUrl) return;
+
+    const absUrl = new URL(f.wordUrl, window.location.href).href;
+    const encodedSrc = encodeURIComponent(absUrl);
+    const embedUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodedSrc}`;
+    const fullViewUrl = `https://view.officeapps.live.com/op/view.aspx?src=${encodedSrc}`;
+
+    const html = `
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs app-muted">ตัวอย่างเอกสารผ่าน Microsoft Office Online</span>
+          <div class="flex items-center gap-2">
+            <a href="${fullViewUrl}" target="_blank" rel="noopener"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold border border-sky-500/40 bg-sky-500/15 text-sky-400 hover:bg-sky-500/25 transition">
+              ⛶ เปิดเต็มจอ
+            </a>
+            <a href="${encodeURI(f.wordUrl)}" download
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition">
+              📘 ดาวน์โหลด Word
+            </a>
+          </div>
+        </div>
+        <div class="rounded-xl overflow-hidden border app-border bg-white">
+          <iframe src="${embedUrl}" class="w-full h-[68vh] border-0" loading="lazy"></iframe>
+        </div>
+      </div>
+    `;
+
+    App.openModal(`ตัวอย่างเอกสาร: ${f.title}`, html);
+  }
+
   return {
     render,
+    previewWord,
     setQuery(val) {
       state.query = val;
       render();
