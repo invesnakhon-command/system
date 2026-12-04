@@ -1,29 +1,27 @@
 App.dashboard = (function () {
   const TEMPLATE_PATH = './seizure-template.docx';
 
-  // รายชื่อชุดสืบสวน (เชื่อมโยงจากฐานรายชื่อในระบบเดิม)
+ // รายชื่อเวรสืบสวน (ใช้เฉพาะในหน้าแบบฟอร์ม)
   const SQUAD_ROSTER = [
-    'ร.ต.อ.อุเทนฯ',
-    'ร.ต.อ.ชรินทร์ เหล็มโส๊ะ รอง สว.สส.สภ.เมือง นศ.',
-    'ร.ต.อ.กิตติภูฯ',
-    'ร.ต.อ.พิตรพิบูลฯ',
-    'ร.ต.ท.สมคิด รักไทย',
-    'ร.ต.ท.บรรเทิงฯ',
-    'ด.ต.สุชาติฯ',
-    'ด.ต.ชิตินทรีย์ฯ',
-    'ด.ต.สันติชัยฯ',
-    'ด.ต.เจริญวุฒิฯ',
-    'ด.ต.อานุภาพฯ',
-    'ด.ต.ธีรยุทธ กาญวัฒนะกิจ',
-    'ด.ต.พงศกรฯ',
-    'ด.ต.พิสิฐ บุญทอง',
-    'จ.ส.ต.จักษณ์เทพฯ',
-    'จ.ส.ต.วิทยานนท์ฯ',
-    'ส.ต.อ.ธรรมราชฯ',
-    'ส.ต.อ.ศุภกรฯ',
-    'ส.ต.อ.สุกฤษฎิ์ฯ'
+    'ร.ต.อ.อุเทน  รินธิจักร์ รอง สว.สส.สภ.เมืองนศ.',
+    'ร.ต.อ.ชรินทร์  เหล็มโส๊ะ รอง สว.สส.สภ.เมืองนศ.',
+    'ร.ต.อ.กิตติภู  ลือลั่น รอง สว.สส.สภ.เมืองนศ.',
+    'ร.ต.ท.สมคิด  รักไทย',
+    'ร.ต.ท.บรรเทิง  สุขหอม',
+    'ร.ต.ท.วันชัย  อุปการแก้ว',
+    'ด.ต.ชิตินทรีย์  ธัญญาพืช',
+    'ด.ต.สันติชัย  ศรีทองเพิง',
+    'ด.ต.เจริญวุฒิ  นนทฤทธิ์',
+    'ด.ต.อานุภาพ  สุขทอง',
+    'ด.ต.ธีรยุทร  กาญวัฒนะกิจ',
+    'ด.ต.พงศกร  บุญเต็ม',
+    'ด.ต.พิสิฐ  บุญทอง',
+    'จ.ส.ต.จักษณ์เทพ  มณีฉาย',
+    'จ.ส.ต.วิทยานนท์  เพ็งจันทร์',
+    'ส.ต.อ.ธรรมราช  ลิมปรังษี',
+    'ส.ต.อ.ศุภกร  วัตตธรรม',
+    'ส.ต.อ.สุกฤษฎิ์  เพ็ชรสงฆ์'
   ];
-
   let customTemplateBuffer = null;
   let customTemplateName = '';
 
@@ -60,9 +58,12 @@ App.dashboard = (function () {
     return parts.join(' ');
   }
 
-  // จัดรูปแบบรายชื่อเจ้าพนักงาน: คั่นด้วย ", " และคนสุดท้ายคั่นด้วย " และ "
+ // จัดรูปแบบรายชื่อเจ้าพนักงาน: รองรับทั้งแยกช่องและพิมพ์คั่นด้วย "," แล้วจัดคั่นด้วย ", " และก่อนคนสุดท้ายใช้ " และ "
   function formatOfficers(list) {
-    const valid = list.map(s => s.trim()).filter(Boolean);
+    const valid = list
+      .flatMap(s => String(s || '').split(','))
+      .map(s => s.trim())
+      .filter(Boolean);
     if (valid.length === 0) return '';
     if (valid.length === 1) return valid[0];
     if (valid.length === 2) return `${valid[0]} และ ${valid[1]}`;
@@ -213,13 +214,17 @@ App.dashboard = (function () {
             <!-- เลือกด่วนจากรายชื่อชุดสืบสวน -->
             <div class="pt-1 border-t app-border">
               <div class="text-[11px] app-muted mb-1.5">แตะเพื่อเพิ่มจากรายชื่อชุดสืบสวน:</div>
-              <div class="flex flex-wrap gap-1.5">
-                ${SQUAD_ROSTER.map((name, idx) => `
-                  <button type="button" onclick="App.dashboard.quickAddOfficer(${idx})"
-                    class="px-2 py-1 rounded-lg text-[11px] font-medium border border-emerald-500/35 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition">
-                    + ${App.escapeHtml(name.split(' ')[0])} ${App.escapeHtml(name.split(' ')[1] || '')}
-                  </button>
-                `).join('')}
+             <div class="flex flex-wrap gap-1.5">
+                ${SQUAD_ROSTER.map((name, idx) => {
+                  const parts = name.trim().split(/\s+/);
+                  const shortLabel = parts.slice(0, 2).join(' ');
+                  return `
+                    <button type="button" onclick="App.dashboard.quickAddOfficer(${idx})"
+                      class="px-2 py-1 rounded-lg text-[11px] font-medium border border-emerald-500/35 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition">
+                      + ${App.escapeHtml(shortLabel)}
+                    </button>
+                  `;
+                }).join('')}
               </div>
             </div>
 
