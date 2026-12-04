@@ -181,21 +181,29 @@ App.dashboard = (function () {
           ${list.length ? list.map(f => {
             const st = getCatStyle(f.category);
             return `
-              <div class="dash-card !p-3.5 sm:!p-4 flex flex-col justify-between gap-3">
-                <div class="flex items-start gap-3">
-                  <div class="w-10 h-10 rounded-xl border flex items-center justify-center text-lg shrink-0 ${st.iconBg}">
-                    ${st.icon}
-                  </div>
-                  <div class="min-w-0 flex-1 space-y-1">
-                    <h3 class="font-bold text-sm leading-snug">${App.escapeHtml(f.title)}</h3>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      ${f.category ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${st.chip}">${App.escapeHtml(f.category)}</span>` : ''}
+             <div class="dash-card !p-3.5 sm:!p-4 flex flex-col justify-between gap-3">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-start gap-3 min-w-0 flex-1">
+                    <div class="w-10 h-10 rounded-xl border flex items-center justify-center text-lg shrink-0 ${st.iconBg}">
+                      ${st.icon}
                     </div>
-                    ${f.desc ? `<p class="text-xs app-muted leading-relaxed pt-0.5">${App.escapeHtml(f.desc)}</p>` : ''}
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <h3 class="font-bold text-sm leading-snug">${App.escapeHtml(f.title)}</h3>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        ${f.category ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold border ${st.chip}">${App.escapeHtml(f.category)}</span>` : ''}
+                      </div>
+                      ${f.desc ? `<p class="text-xs app-muted leading-relaxed pt-0.5">${App.escapeHtml(f.desc)}</p>` : ''}
+                    </div>
                   </div>
+                  ${f.pdfUrl ? `
+                    <a href="${encodeURI(f.pdfUrl)}" target="_blank" rel="noopener" title="เปิดดูไฟล์ PDF"
+                      class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-rose-500/35 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 active:scale-95 transition flex items-center gap-1">
+                      <span>👁️</span><span>PDF</span>
+                    </a>
+                  ` : ''}
                 </div>
 
-                <!-- ปุ่มควบคุมสูงสุด 2 ปุ่ม เรียงแถวเดียว -->
+                <!-- ปุ่มดาวน์โหลด Word / PDF -->
                 <div class="flex items-center gap-2 pt-2.5 border-t app-border">
                   ${f.wordUrl ? `
                     <a href="${encodeURI(f.wordUrl)}" download
@@ -204,9 +212,9 @@ App.dashboard = (function () {
                     </a>
                   ` : ''}
                   ${f.pdfUrl ? `
-                    <a href="${encodeURI(f.pdfUrl)}" target="_blank" rel="noopener"
-                      class="shrink-0 min-w-[92px] py-2 px-3.5 rounded-xl text-xs font-bold border border-rose-500/40 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
-                      <span>👁️</span><span>pdf</span>
+                    <a href="${encodeURI(f.pdfUrl)}" download
+                      class="flex-1 py-2 px-3 rounded-xl text-xs font-bold border border-rose-500/35 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+                      <span>📕</span><span>ดาวน์โหลด PDF</span>
                     </a>
                   ` : ''}
                 </div>
