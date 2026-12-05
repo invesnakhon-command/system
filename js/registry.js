@@ -190,15 +190,25 @@ App.registry = (function () {
     `;
   }
 
+function normalizeOfficerName(name) {
+    return String(name || '')
+      .normalize('NFC')
+      .replace(/[\u200B-\u200F\uFEFF\u00A0]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/\.\s+/g, '.')
+      .trim();
+  }
+
   function getOfficerNames(c, mode) {
     if (mode === 'investigator') {
-      const name = (c.investigator || '').trim();
+      const name = normalizeOfficerName(c.investigator);
       return name ? [name] : [];
     }
-    return String(c.detective || '')
+    const list = String(c.detective || '')
       .split(',')
-      .map(s => s.trim())
+      .map(s => normalizeOfficerName(s))
       .filter(Boolean);
+    return Array.from(new Set(list));
   }
 
   function renderOfficerWorkload() {
