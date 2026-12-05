@@ -195,11 +195,11 @@ App.dashboard = (function () {
                       ${f.desc ? `<p class="text-xs app-muted leading-relaxed pt-0.5">${App.escapeHtml(f.desc)}</p>` : ''}
                     </div>
                   </div>
-                ${f.pdfUrl ? `
-                    <a href="${encodeURI(f.pdfUrl)}" target="_blank" rel="noopener" title="เปิดดูไฟล์ PDF"
+               ${f.pdfUrl ? `
+                    <button type="button" onclick="App.dashboard.previewPdf('${f.id}')" title="เปิดดูไฟล์ PDF"
                       class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-rose-500/35 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 active:scale-95 transition flex items-center gap-1">
                       <span>👁️</span><span>PDF</span>
-                    </a>
+                    </button>
                   ` : (f.wordUrl ? `
                     <button type="button" onclick="App.dashboard.previewWord('${f.id}')" title="ดูตัวอย่างเอกสาร Word"
                       class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-blue-500/35 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 active:scale-95 transition flex items-center gap-1">
@@ -312,9 +312,75 @@ App.dashboard = (function () {
     a.remove();
   }
 
+function closePdfPreview() {
+    const overlay = document.getElementById('pdf-preview-overlay');
+    if (overlay) overlay.remove();
+    document.body.style.overflow = '';
+  }
+
+  function reloadPdfPreview() {
+    const frame = document.getElementById('pdf-preview-iframe');
+    if (frame && frame.dataset.src) {
+      frame.src = frame.dataset.src;
+    }
+  }
+
+  function previewPdf(id) {
+    const f = FORMS_LIST.find(item => item.id === id);
+    if (!f || !f.pdfUrl) return;
+
+    closePdfPreview();
+
+    const absUrl = new URL(f.pdfUrl, window.location.href).href;
+    const viewerUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(absUrl)}`;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'pdf-preview-overlay';
+    overlay.className = 'fixed inset-0 z-[60] bg-slate-950 flex flex-col';
+    overlay.innerHTML = `
+      <div class="flex items-center justify-between gap-2 px-3 pb-2.5 bg-slate-900 border-b border-slate-800 shrink-0"
+           style="padding-top: max(0.75rem, env(safe-area-inset-top));">
+        <div class="min-w-0 flex-1 flex items-center gap-2">
+          <span class="text-base shrink-0">📕</span>
+          <h3 class="font-bold text-sm text-white truncate">${App.escapeHtml(f.title)}</h3>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="App.dashboard.reloadPdfPreview()" title="โหลดหน้าเอกสารใหม่"
+            class="w-9 h-9 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 active:scale-95 transition flex items-center justify-center text-sm font-bold">
+            ↻
+          </button>
+          <button type="button" onclick="App.dashboard.downloadFile('${f.id}', 'pdf')" title="ดาวน์โหลด PDF"
+            class="px-2.5 h-9 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 active:scale-95 transition flex items-center gap-1 text-xs font-bold">
+            <span>⬇️</span><span>โหลด</span>
+          </button>
+          <button type="button" onclick="App.dashboard.closePdfPreview()" aria-label="ปิดตัวอย่าง PDF"
+            class="w-9 h-9 rounded-xl bg-rose-600 hover:bg-rose-500 text-white active:scale-95 transition flex items-center justify-center text-base font-bold shadow">
+            ✕
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 relative bg-slate-900">
+        <div class="absolute inset-0 flex items-center justify-center text-xs text-slate-400 pointer-events-none">
+          กำลังโหลดตัวอย่างเอกสาร PDF...
+        </div>
+        <iframe id="pdf-preview-iframe"
+          src="${viewerUrl}"
+          data-src="${viewerUrl}"
+          class="relative z-10 w-full h-full border-0 bg-transparent"
+          allow="fullscreen"></iframe>
+      </div>
+    `;
+
+    document.body.style.overflow = 'hidden';
+    document.body.appendChild(overlay);
+  }
+
   return {
     render,
     previewWord,
+    previewPdf,
+    closePdfPreview,
+    reloadPdfPreview,
     downloadFile,
     setQuery(val) {
       state.query = val;
