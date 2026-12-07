@@ -52,11 +52,39 @@ body {
   touch-action: manipulation;
 }
 
-body {
+html {
   background-color: var(--bg-body);
+}
+
+body {
+  background-color: transparent;
   color: var(--text-main);
   margin: 0;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: color 0.2s ease;
+}
+
+/* พื้นหลังชั้นล่างสุดแบบ Ambient Gradient ทุกหน้า (ไม่กระทบสีช่องกรอก) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.26) 0%, transparent 48%),
+    radial-gradient(circle at 90% 14%, rgba(245, 158, 11, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 18% 92%, rgba(16, 185, 129, 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 86% 88%, rgba(139, 92, 246, 0.22) 0%, transparent 50%),
+    linear-gradient(155deg, #111c33 0%, #0d1426 52%, #151b30 100%);
+}
+
+[data-theme="light"] body::before {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.14) 0%, transparent 50%),
+    radial-gradient(circle at 90% 14%, rgba(245, 158, 11, 0.13) 0%, transparent 46%),
+    radial-gradient(circle at 18% 92%, rgba(16, 185, 129, 0.11) 0%, transparent 48%),
+    radial-gradient(circle at 86% 88%, rgba(139, 92, 246, 0.12) 0%, transparent 50%),
+    linear-gradient(155deg, #f8fafc 0%, #f1f5f9 100%);
 }
 
 .app-surface { background-color: var(--bg-surface); }
