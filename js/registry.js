@@ -2,7 +2,6 @@ App.registry = (function () {
 let officerMode = 'investigator'; // 'investigator' | 'detective'
   let selectedOfficer = '';
   let selectedSquad = '';
-  let showSquadSummary = false;
   let selectedSquadShift = '';
 
  const SQUAD_CONFIG = [
@@ -117,135 +116,7 @@ let officerMode = 'investigator'; // 'investigator' | 'detective'
     return Object.values(map).sort((a, b) => b.dutyDateStr.localeCompare(a.dutyDateStr));
   }
 
-function buildSquadSummaryText(squadId, shiftObj) {
-    if (!shiftObj || !shiftObj.cases.length) return '';
-    const startThai = App.formatThaiDate ? App.formatThaiDate(shiftObj.dutyDateStr, true) : shiftObj.dutyDateStr;
-    const endThai = App.formatThaiDate ? App.formatThaiDate(shiftObj.nextDateStr, true) : shiftObj.nextDateStr;
 
-   const lines = [
-      `ขณะปฏิบัติหน้าที่มีเหตุการณ์ดังนี้`,
-      ``
-    ];
-
-    shiftObj.cases.forEach((c, idx) => {
-      const repDate = App.formatThaiDate ? App.formatThaiDate(c.reportDate, true) : (c.reportDate || '-');
-      const incDate = App.formatThaiDate ? App.formatThaiDate(c.incidentDate, true) : (c.incidentDate || '-');
-      const victimLabel = (c.folder === '231' && c.is241) ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย';
-      const victimAddr = App.formatAddress ? App.formatAddress(c.victim?.address) : '-';
-      const cctvLabel = c.cctv === 'มีกล้อง'
-        ? 'มีกล้องวงจรปิด'
-        : c.cctv === 'ไม่มีกล้อง'
-          ? 'ไม่มีกล้องวงจรปิด'
-          : (c.cctv || '-');
-
-      // จัดหัวข้อเหตุ (เยื้องเข้ามานิดนึง)
-      const rawType = (c.type || 'ไม่ระบุประเภทเหตุ').trim();
-      let titleText = '';
-      if (c.folder === '231') {
-        const prefix231 = c.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย';
-        titleText = rawType.startsWith('เหตุ') ? rawType : `${prefix231} (${rawType})`;
-      } else {
-        titleText = rawType.startsWith('เหตุ') ? rawType : `เหตุ${rawType}`;
-      }
-
-      lines.push(`      ⛔${idx + 1}.${titleText}`);
-      lines.push(`⏰รับแจ้งเหตุ วันที่ ${repDate}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`);
-      lines.push(`📆เหตุเกิด วันที่ ${incDate}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''}`);
-      lines.push(`🛡️สถานที่เกิดเหตุ ${App.formatAddress ? App.formatAddress(c.location) : '-'}`);
-      lines.push(`👱‍♂️${victimLabel} ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${victimAddr && victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
-      if (c.victim?.phone && c.victim.phone.trim()) {
-        lines.push(`📲เบอร์โทร ${c.victim.phone.trim()}`);
-      }
-
-      if (c.folder === '231' && c.is241) {
-        lines.push(`👁️ผู้พบศพ ${c.finder?.name || '-'}${c.finder?.age ? ` อายุ ${c.finder.age} ปี` : ''}${c.finder?.phone ? ` โทร ${c.finder.phone}` : ''}`);
-        if (c.finder?.address && c.finder.address.trim()) {
-          lines.push(`🏠ที่อยู่ผู้พบศพ ${c.finder.address.trim()}`);
-        }
-      }
-
-      lines.push(`🛂พงส.เวร ${c.investigator || '-'}`);
-      lines.push(`🛂เวรสืบสวน ${c.detective || '-'}`);
-
-      // รายการทรัพย์สิน หรือ อาการบาดเจ็บ (เรียงข้อ 1. 2. ชิดขอบซ้าย)
-      if (c.folder === '111') {
-        const items = (c.items || []).map(it => String(it || '').trim()).filter(Boolean);
-        lines.push(`💰ทรัพย์สินที่สูญหาย`);
-        if (items.length) {
-          items.forEach((it, i) => {
-            const cleanItem = it.replace(/^\d+\.\s*/, '');
-            lines.push(`${i + 1}.${cleanItem}`);
-          });
-        } else {
-          lines.push(`-`);
-        }
-      } else {
-        const injLabel = c.folder === 'อนาจาร'
-          ? 'ได้รับบาดเจ็บ/เสียหาย'
-          : (c.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ');
-        const injuries = (c.injuries || []).map(it => String(it || '').trim()).filter(Boolean);
-        lines.push(`🩹${injLabel}`);
-        if (injuries.length) {
-          injuries.forEach((it, i) => {
-            const cleanInj = it.replace(/^\d+\.\s*/, '');
-            lines.push(`${i + 1}.${cleanInj}`);
-          });
-        } else {
-          lines.push(`-`);
-        }
-      }
-
-      lines.push(`📕พฤติการณ์ ${c.details || '-'}`);
-
-      if (c.folder === '231' && c.is241 && c.bodyCondition) {
-        lines.push(`🔍สภาพศพ ${c.bodyCondition}`);
-      }
-      if (c.folder === '231' && (c.witnesses || []).length) {
-        const wit = c.witnesses
-          .map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`)
-          .join(' / ');
-        lines.push(`🗣️พยาน ${wit}`);
-      }
-
-      lines.push(`▶️กล้องวงจรปิด ${cctvLabel}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
-
-      // ผู้ก่อเหตุ/ผู้ต้องสงสัย
-      if (c.folder !== '231') {
-        const validSus = (c.suspects || []).filter(s => (s.name || '').trim() || (s.age || '').trim() || (s.vehicle || '').trim());
-        if (validSus.length) {
-          const sus = validSus
-            .map(s => `${(s.name || '').trim() || 'ไม่ทราบชื่อ'}${(s.age || '').trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`)
-            .join(', ');
-          lines.push(`👤ผู้ก่อเหตุ/ผู้ต้องสงสัย ${sus}`);
-        }
-      } else {
-        if (c.unknownSuspect) {
-          lines.push(`👤ผู้ก่อเหตุ ไม่รู้ตัวผู้ก่อเหตุ`);
-        } else {
-          const validSus = (c.suspects || [])
-            .map(s => {
-              const parts = [];
-              if ((s.name || '').trim()) parts.push(s.name.trim());
-              if ((s.age || '').trim()) parts.push(`อายุ ${s.age.trim()} ปี`);
-              if ((s.weapon || '').trim()) parts.push(`อาวุธ: ${s.weapon.trim()}`);
-              if ((s.vehicle || '').trim()) parts.push(`ยานพาหนะ: ${s.vehicle.trim()}`);
-              return parts.join(' ');
-            })
-            .filter(Boolean);
-          if (validSus.length) {
-            lines.push(`👤ผู้ก่อเหตุ ${validSus.join(' / ')}`);
-          }
-        }
-      }
-
-      if (c.additionalInfo && c.additionalInfo.trim()) {
-        lines.push(`📝ข้อมูลเพิ่มเติม ${c.additionalInfo.trim()}`);
-      }
-    });
-
-    lines.push(`🔴 จึงเรียนมาเพื่อโปรดทราบ`);
-    return lines.join('\n');
-  }
   function renderSquadCard() {
     const folderBadge = (folder) => {
       if (folder === '231') return 'bg-red-500/20 text-red-400 border-red-500/30';
@@ -259,10 +130,9 @@ function buildSquadSummaryText(squadId, shiftObj) {
       return 'bg-amber-500/20 text-amber-400';
     };
 
-    const squadShifts = selectedSquad ? getSquadShifts(selectedSquad) : [];
+   const squadShifts = selectedSquad ? getSquadShifts(selectedSquad) : [];
     const activeShift = squadShifts.find(s => s.dutyDateStr === selectedSquadShift) || squadShifts[0] || null;
     const matchedCases = activeShift ? activeShift.cases : [];
-    const summaryText = (showSquadSummary && activeShift) ? buildSquadSummaryText(selectedSquad, activeShift) : '';
 
     return `
       <div class="dash-card space-y-3 mt-5">
@@ -380,29 +250,7 @@ function buildSquadSummaryText(squadId, shiftObj) {
                       </div>
                     </div>
                   `;
-               }).join('')}
-              </div>
-
-              <div class="pt-1 space-y-2.5">
-                <button type="button" onclick="App.registry.toggleSquadSummary()"
-                  class="w-full py-2.5 px-3 rounded-xl text-xs font-bold transition active:scale-[0.99] flex items-center justify-center gap-1.5 ${showSquadSummary ? 'bg-emerald-600 text-white shadow' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-500/25'}">
-                  <span>📋</span>
-                  <span>${showSquadSummary ? `ซ่อนสรุปเหตุการณ์ ${App.escapeHtml(selectedSquad)}` : `สรุปเหตุการณ์ ${App.escapeHtml(selectedSquad)}`}</span>
-                </button>
-
-                ${showSquadSummary && activeShift ? `
-                  <div class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="text-xs font-bold text-emerald-400">📝 สรุปเหตุประจำผลัด (เรียงก่อน ➔ หลัง)</div>
-                      <button type="button" onclick="App.registry.copySquadSummary()"
-                        class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-                        📋 คัดลอกส่ง LINE
-                      </button>
-                    </div>
-                    <textarea id="squad-summary-text" rows="10"
-                      class="w-full p-2.5 rounded-lg border app-border bg-black/30 text-xs leading-relaxed outline-none">${App.escapeHtml(summaryText)}</textarea>
-                  </div>
-                ` : ''}
+              }).join('')}
               </div>
             ` : `<div class="text-xs app-muted text-center py-3">ยังไม่มีคดีใน ${App.escapeHtml(selectedSquad)}</div>`}
           </div>
@@ -811,7 +659,6 @@ return {
     openModal,
   selectSquad(squadId) {
       selectedSquad = (selectedSquad === squadId) ? '' : squadId;
-      showSquadSummary = false;
       selectedSquadShift = '';
       render();
       if (selectedSquad) {
@@ -819,29 +666,9 @@ return {
         if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     },
-    toggleSquadSummary() {
-      showSquadSummary = !showSquadSummary;
-      render();
-    },
     selectSquadShift(dutyDateStr) {
       selectedSquadShift = dutyDateStr || '';
       render();
-    },
-    copySquadSummary() {
-      const el = document.getElementById('squad-summary-text');
-      if (!el || !el.value) return;
-      const done = () => App.showToast('คัดลอกสรุปเหตุส่ง LINE เรียบร้อยแล้ว');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(el.value).then(done).catch(() => {
-          el.select();
-          document.execCommand('copy');
-          done();
-        });
-      } else {
-        el.select();
-        document.execCommand('copy');
-        done();
-      }
     },
     setOfficerMode(mode) {
       officerMode = mode;
