@@ -144,6 +144,7 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 .accent-green { border-left-color: #10b981 !important; }
 .accent-indigo { border-left-color: #6366f1 !important; }
 .accent-blue { border-left-color: #3b82f6 !important; }
+.accent-rose { border-left-color: #f43f5e !important; }
 
 /* ===== หัวแฟ้มเอกสาร (111 ทอง / 231 แดง) ===== */
 .folder-tab {
@@ -605,8 +606,8 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   border-radius: 1.125rem;
   border: none !important;
   box-shadow: none !important;
-  padding: 0.6rem 0.25rem 0.5rem !important;
-  gap: 0.3rem;
+  padding: 0.5rem 0.15rem 0.45rem !important;
+  gap: 0.25rem;
   opacity: 0.85;
   overflow: hidden !important;
   transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -640,7 +641,9 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 .nav-btn-mobile[data-tab="suspects"] {
   background: rgba(168, 85, 247, 0.1);
 }
-
+.nav-btn-mobile[data-tab="reports"] {
+  background: rgba(244, 63, 94, 0.1);
+}
 /* ช่องที่ถูกเลือก: ขยายไอคอนชัดอยู่ในกรอบ */
 .nav-btn-mobile.active {
   opacity: 1;
@@ -670,6 +673,11 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 .nav-btn-mobile[data-tab="suspects"].active {
   background: linear-gradient(180deg, rgba(168, 85, 247, 0.32) 0%, rgba(168, 85, 247, 0.14) 100%) !important;
   color: #c084fc !important;
+}
+
+.nav-btn-mobile[data-tab="reports"].active {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.32) 0%, rgba(244, 63, 94, 0.14) 100%) !important;
+  color: #fb7185 !important;
 }
 
 /* ซ่อนแถบเมนู 4 แท็บด้านล่างอัตโนมัติขณะกำลังพิมพ์ */
@@ -724,5 +732,10 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 [data-theme="light"] .nav-btn-mobile[data-tab="suspects"].active {
   background: linear-gradient(180deg, rgba(168, 85, 247, 0.24) 0%, rgba(168, 85, 247, 0.09) 100%) !important;
   color: #7e22ce !important;
+}
+
+[data-theme="light"] .nav-btn-mobile[data-tab="reports"].active {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.24) 0%, rgba(244, 63, 94, 0.09) 100%) !important;
+  color: #be123c !important;
 }
 
