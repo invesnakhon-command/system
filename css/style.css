@@ -364,6 +364,10 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   color: #b91c1c !important;
 }
 
+[data-theme="light"] .text-rose-300 {
+  color: #9f1239 !important;
+}
+
 [data-theme="light"] .text-rose-400,
 [data-theme="light"] .text-pink-400 {
   color: #be123c !important;
