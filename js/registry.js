@@ -1,7 +1,9 @@
 App.registry = (function () {
-  let officerMode = 'investigator'; // 'investigator' | 'detective'
+let officerMode = 'investigator'; // 'investigator' | 'detective'
   let selectedOfficer = '';
   let selectedSquad = '';
+  let showSquadSummary = false;
+  let selectedSquadShift = '';
 
  const SQUAD_CONFIG = [
     {
@@ -36,37 +38,126 @@ App.registry = (function () {
     }
   ];
 
-  // คำนวณ ชป. อัตโนมัติจากวัน-เวลารับแจ้ง (ตัดรอบ 08.00 น. / อ้างอิง 4 ธ.ค. 2569 หลัง 08.00 น. = ชป.1)
-  function getSquadFromReport(reportDate, reportTime) {
-    if (!reportDate) return '';
+ // คำนวณ ชป., วันผลัดเวร และเวลารับแจ้งสำหรับเรียงลำดับ (ตัดรอบ 08.00 น. / อ้างอิง 4 ธ.ค. 2569 หลัง 08.00 น. = ชป.1)
+  function getDutyInfoFromReport(reportDate, reportTime) {
+    if (!reportDate) return { squad: '', dutyDateStr: '', nextDateStr: '', reportTs: 0 };
     const m = String(reportDate).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (!m) return '';
+    if (!m) return { squad: '', dutyDateStr: '', nextDateStr: '', reportTs: 0 };
+
     let year = parseInt(m[1], 10);
     if (year > 2400) year -= 543;
     const month = parseInt(m[2], 10);
     const day = parseInt(m[3], 10);
 
+    let hour = 8, minute = 0;
     let dutyUtc = Date.UTC(year, month - 1, day);
 
     if (reportTime) {
       const tm = String(reportTime).trim().match(/^(\d{1,2})[:.](\d{2})/);
       if (tm) {
-        const mins = parseInt(tm[1], 10) * 60 + parseInt(tm[2], 10);
-        if (mins < 8 * 60) {
+        hour = parseInt(tm[1], 10);
+        minute = parseInt(tm[2], 10);
+        if (hour * 60 + minute < 8 * 60) {
           dutyUtc -= 86400000; // ก่อน 08.00 น. นับเป็นเวรของวันก่อนหน้า
         }
       }
     }
 
+    const fmtIso = (utcMs) => {
+      const d = new Date(utcMs);
+      const y = d.getUTCFullYear();
+      const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const da = String(d.getUTCDate()).padStart(2, '0');
+      return `${y}-${mo}-${da}`;
+    };
+
     const anchorUtc = Date.UTC(2026, 11, 4); // 2026-12-04
     const diffDays = Math.round((dutyUtc - anchorUtc) / 86400000);
     const idx = ((diffDays % 3) + 3) % 3;
-    return ['ชป.1', 'ชป.2', 'ชป.3'][idx];
+
+    return {
+      squad: ['ชป.1', 'ชป.2', 'ชป.3'][idx],
+      dutyDateStr: fmtIso(dutyUtc),
+      nextDateStr: fmtIso(dutyUtc + 86400000),
+      reportTs: Date.UTC(year, month - 1, day, hour, minute)
+    };
+  }
+
+  function getSquadFromReport(reportDate, reportTime) {
+    return getDutyInfoFromReport(reportDate, reportTime).squad;
   }
 
   function getCasesBySquad(squadId) {
     const allCases = App.state.cases || [];
-    return allCases.filter(c => getSquadFromReport(c.reportDate, c.reportTime) === squadId);
+    return allCases
+      .filter(c => getDutyInfoFromReport(c.reportDate, c.reportTime).squad === squadId)
+      .sort((a, b) => {
+        const ta = getDutyInfoFromReport(a.reportDate, a.reportTime).reportTs;
+        const tb = getDutyInfoFromReport(b.reportDate, b.reportTime).reportTs;
+        return ta - tb; // เรียงจากเวลารับแจ้งก่อน ➔ หลัง
+      });
+  }
+
+  function getSquadShifts(squadId) {
+    const cases = getCasesBySquad(squadId);
+    const map = {};
+    cases.forEach(c => {
+      const info = getDutyInfoFromReport(c.reportDate, c.reportTime);
+      if (!info.dutyDateStr) return;
+      if (!map[info.dutyDateStr]) {
+        map[info.dutyDateStr] = {
+          dutyDateStr: info.dutyDateStr,
+          nextDateStr: info.nextDateStr,
+          cases: []
+        };
+      }
+      map[info.dutyDateStr].cases.push(c);
+    });
+    // เรียงผลัดล่าสุดขึ้นก่อน (คดีในแต่ละผลัดเรียงเวลารับแจ้งก่อน ➔ หลังไว้แล้ว)
+    return Object.values(map).sort((a, b) => b.dutyDateStr.localeCompare(a.dutyDateStr));
+  }
+
+  function buildSquadSummaryText(squadId, shiftObj) {
+    if (!shiftObj || !shiftObj.cases.length) return '';
+    const startThai = App.formatThaiDate ? App.formatThaiDate(shiftObj.dutyDateStr, true) : shiftObj.dutyDateStr;
+    const endThai = App.formatThaiDate ? App.formatThaiDate(shiftObj.nextDateStr, true) : shiftObj.nextDateStr;
+
+    const count111 = shiftObj.cases.filter(c => (c.folder || '111') === '111').length;
+    const count231 = shiftObj.cases.filter(c => c.folder === '231').length;
+    const countAnachan = shiftObj.cases.filter(c => c.folder === 'อนาจาร').length;
+
+    const breakdown = [];
+    if (count111) breakdown.push(`เหตุ 111: ${count111}`);
+    if (count231) breakdown.push(`เหตุ 231: ${count231}`);
+    if (countAnachan) breakdown.push(`อนาจาร: ${countAnachan}`);
+
+    const lines = [
+      `📋 สรุปเหตุประจำเวร ${squadId}`,
+      `🗓️ ผลัดวันที่ ${startThai} (08.00 น.) – ${endThai} (07.59 น.)`,
+      `📊 รวมทั้งหมด ${shiftObj.cases.length} เหตุ${breakdown.length ? ` (${breakdown.join(' | ')})` : ''}`,
+      `──────────────────`
+    ];
+
+    shiftObj.cases.forEach((c, idx) => {
+      const repDate = App.formatThaiDate ? App.formatThaiDate(c.reportDate, true) : (c.reportDate || '-');
+      const incDate = App.formatThaiDate ? App.formatThaiDate(c.incidentDate, true) : (c.incidentDate || '-');
+      const victimLabel = (c.folder === '231' && c.is241) ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย';
+      const cctvLabel = c.cctv === 'มีกล้อง' ? 'มีกล้องวงจรปิด' : c.cctv === 'ไม่มีกล้อง' ? 'ไม่มีกล้องวงจรปิด' : (c.cctv || '-');
+
+      lines.push(`${idx + 1}. [รับแจ้ง ${repDate} เวลา ${c.reportTime || '--:--'} น.] เหตุ ${c.folder || '111'} ${c.type || 'ไม่ระบุประเภทเหตุ'}`);
+      lines.push(`   📍 สถานที่: ${App.formatAddress ? App.formatAddress(c.location) : '-'}`);
+      lines.push(`   🧑 ${victimLabel}: ${c.victim?.name || '-'}`);
+      if (c.folder === '111' && (c.items || []).length) {
+        lines.push(`   📦 ทรัพย์สินที่สูญหาย: ${c.items.join(', ')}`);
+      } else if (c.folder !== '111' && (c.injuries || []).length) {
+        lines.push(`   🩹 ${c.folder === 'อนาจาร' ? 'ได้รับบาดเจ็บ/เสียหาย' : (c.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ')}: ${c.injuries.join(', ')}`);
+      }
+      lines.push(`   ⏰ เหตุเกิด: ${incDate}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''} | 📹 ${cctvLabel}`);
+      if (c.detective) lines.push(`   👮 เวรสืบสวน: ${c.detective}`);
+      if (idx < shiftObj.cases.length - 1) lines.push('');
+    });
+
+    return lines.join('\n');
   }
   function renderSquadCard() {
     const folderBadge = (folder) => {
@@ -81,7 +172,10 @@ App.registry = (function () {
       return 'bg-amber-500/20 text-amber-400';
     };
 
-    const matchedCases = selectedSquad ? getCasesBySquad(selectedSquad) : [];
+    const squadShifts = selectedSquad ? getSquadShifts(selectedSquad) : [];
+    const activeShift = squadShifts.find(s => s.dutyDateStr === selectedSquadShift) || squadShifts[0] || null;
+    const matchedCases = activeShift ? activeShift.cases : [];
+    const summaryText = (showSquadSummary && activeShift) ? buildSquadSummaryText(selectedSquad, activeShift) : '';
 
     return `
       <div class="dash-card space-y-3 mt-5">
@@ -128,15 +222,51 @@ App.registry = (function () {
           }).join('')}
         </div>
 
-        ${selectedSquad ? `
-          <div id="squad-cases-panel" class="pt-3 border-t app-border space-y-2">
-            <div class="flex items-center justify-between gap-2">
+       ${selectedSquad ? `
+          <div id="squad-cases-panel" class="pt-3 border-t app-border space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-bold text-amber-400">
                 📂 คดีของ ${App.escapeHtml(selectedSquad)} (${matchedCases.length} คดี)
               </div>
-              <button type="button" onclick="App.registry.selectSquad('${selectedSquad}')"
-                class="px-2 py-0.5 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
+              <div class="flex items-center gap-1.5">
+                ${matchedCases.length ? `
+                  <button type="button" onclick="App.registry.toggleSquadSummary()"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${showSquadSummary ? 'bg-emerald-600 text-white' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-500/25'}">
+                    📋 ${showSquadSummary ? 'ซ่อนสรุปเหตุ' : 'สรุปเหตุ'}
+                  </button>
+                ` : ''}
+                <button type="button" onclick="App.registry.selectSquad('${selectedSquad}')"
+                  class="px-2 py-1 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
+              </div>
             </div>
+
+            ${squadShifts.length > 1 ? `
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] app-muted shrink-0">🗓️ เลือกผลัด:</span>
+                <select onchange="App.registry.selectSquadShift(this.value)"
+                  class="flex-1 text-xs rounded-lg px-2.5 py-1.5 border app-border bg-black/25 outline-none">
+                  ${squadShifts.map(sh => {
+                    const labelDate = App.formatThaiDate ? App.formatThaiDate(sh.dutyDateStr, true) : sh.dutyDateStr;
+                    const isAct = activeShift && sh.dutyDateStr === activeShift.dutyDateStr;
+                    return `<option value="${sh.dutyDateStr}" ${isAct ? 'selected' : ''}>ผลัด ${App.escapeHtml(labelDate)} (${sh.cases.length} เหตุ)</option>`;
+                  }).join('')}
+                </select>
+              </div>
+            ` : ''}
+
+            ${showSquadSummary && activeShift ? `
+              <div class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-bold text-emerald-400">📝 สรุปเหตุประจำผลัด (เรียงก่อน ➔ หลัง)</div>
+                  <button type="button" onclick="App.registry.copySquadSummary()"
+                    class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                    📋 คัดลอกส่ง LINE
+                  </button>
+                </div>
+                <textarea id="squad-summary-text" rows="10"
+                  class="w-full p-2.5 rounded-lg border app-border bg-black/30 text-xs leading-relaxed outline-none">${App.escapeHtml(summaryText)}</textarea>
+              </div>
+            ` : ''}
          ${matchedCases.length ? `
               <div class="space-y-2.5">
                 ${matchedCases.map(c => {
@@ -588,12 +718,38 @@ function openModal(id, readOnly = false) {
 return {
     render,
     openModal,
-   selectSquad(squadId) {
+  selectSquad(squadId) {
       selectedSquad = (selectedSquad === squadId) ? '' : squadId;
+      showSquadSummary = false;
+      selectedSquadShift = '';
       render();
       if (selectedSquad) {
         const panel = document.getElementById('squad-cases-panel');
         if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    },
+    toggleSquadSummary() {
+      showSquadSummary = !showSquadSummary;
+      render();
+    },
+    selectSquadShift(dutyDateStr) {
+      selectedSquadShift = dutyDateStr || '';
+      render();
+    },
+    copySquadSummary() {
+      const el = document.getElementById('squad-summary-text');
+      if (!el || !el.value) return;
+      const done = () => App.showToast('คัดลอกสรุปเหตุส่ง LINE เรียบร้อยแล้ว');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(el.value).then(done).catch(() => {
+          el.select();
+          document.execCommand('copy');
+          done();
+        });
+      } else {
+        el.select();
+        document.execCommand('copy');
+        done();
       }
     },
     setOfficerMode(mode) {
