@@ -315,13 +315,7 @@ function buildSquadSummaryText(squadId, shiftObj) {
               <div class="text-xs font-bold text-amber-400">
                 📂 คดีของ ${App.escapeHtml(selectedSquad)} (${matchedCases.length} คดี)
               </div>
-              <div class="flex items-center gap-1.5">
-                ${matchedCases.length ? `
-                  <button type="button" onclick="App.registry.toggleSquadSummary()"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${showSquadSummary ? 'bg-emerald-600 text-white' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-500/25'}">
-                    📋 ${showSquadSummary ? 'ซ่อนสรุปเหตุ' : 'สรุปเหตุ'}
-                  </button>
-                ` : ''}
+             <div class="flex items-center gap-1.5">
                 <button type="button" onclick="App.registry.selectSquad('${selectedSquad}')"
                   class="px-2 py-1 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
               </div>
@@ -341,19 +335,7 @@ function buildSquadSummaryText(squadId, shiftObj) {
               </div>
             ` : ''}
 
-            ${showSquadSummary && activeShift ? `
-              <div class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="text-xs font-bold text-emerald-400">📝 สรุปเหตุประจำผลัด (เรียงก่อน ➔ หลัง)</div>
-                  <button type="button" onclick="App.registry.copySquadSummary()"
-                    class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-                    📋 คัดลอกส่ง LINE
-                  </button>
-                </div>
-                <textarea id="squad-summary-text" rows="10"
-                  class="w-full p-2.5 rounded-lg border app-border bg-black/30 text-xs leading-relaxed outline-none">${App.escapeHtml(summaryText)}</textarea>
-              </div>
-            ` : ''}
+           
          ${matchedCases.length ? `
               <div class="space-y-2.5">
                 ${matchedCases.map(c => {
@@ -398,7 +380,29 @@ function buildSquadSummaryText(squadId, shiftObj) {
                       </div>
                     </div>
                   `;
-                }).join('')}
+               }).join('')}
+              </div>
+
+              <div class="pt-1 space-y-2.5">
+                <button type="button" onclick="App.registry.toggleSquadSummary()"
+                  class="w-full py-2.5 px-3 rounded-xl text-xs font-bold transition active:scale-[0.99] flex items-center justify-center gap-1.5 ${showSquadSummary ? 'bg-emerald-600 text-white shadow' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-500/25'}">
+                  <span>📋</span>
+                  <span>${showSquadSummary ? `ซ่อนสรุปเหตุการณ์ ${App.escapeHtml(selectedSquad)}` : `สรุปเหตุการณ์ ${App.escapeHtml(selectedSquad)}`}</span>
+                </button>
+
+                ${showSquadSummary && activeShift ? `
+                  <div class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="text-xs font-bold text-emerald-400">📝 สรุปเหตุประจำผลัด (เรียงก่อน ➔ หลัง)</div>
+                      <button type="button" onclick="App.registry.copySquadSummary()"
+                        class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                        📋 คัดลอกส่ง LINE
+                      </button>
+                    </div>
+                    <textarea id="squad-summary-text" rows="10"
+                      class="w-full p-2.5 rounded-lg border app-border bg-black/30 text-xs leading-relaxed outline-none">${App.escapeHtml(summaryText)}</textarea>
+                  </div>
+                ` : ''}
               </div>
             ` : `<div class="text-xs app-muted text-center py-3">ยังไม่มีคดีใน ${App.escapeHtml(selectedSquad)}</div>`}
           </div>
