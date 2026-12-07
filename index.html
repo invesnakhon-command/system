@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link rel="stylesheet" href="css/style.css?v=10" />
+<link rel="stylesheet" href="css/style.css?v=11" />
 </head>
 <body class="min-h-screen flex flex-col md:flex-row">
 
@@ -102,7 +102,17 @@
       <path d="M24.2 24.2 28.6 28.6" stroke="url(#g3d-purple)" stroke-width="3.6" stroke-linecap="round"/>
       <circle cx="21.5" cy="21" r="5.2" fill="url(#g3d-cyan)"/>
       <circle cx="21.5" cy="21" r="2.9" fill="#e0f2fe"/>
-      <circle cx="20.4" cy="19.9" r="0.9" fill="#ffffff"/>
+     <circle cx="20.4" cy="19.9" r="0.9" fill="#ffffff"/>
+    </symbol>
+
+    <!-- 5. ส่งรายงานสืบ (เอกสาร + ลูกศรส่ง 3 มิติ) -->
+    <symbol id="ico-3d-reports" viewBox="0 0 32 32">
+      <rect x="4" y="4" width="18" height="23" rx="3" fill="url(#g3d-paper)"/>
+      <rect x="7.5" y="9" width="11" height="2" rx="1" fill="#94a3b8"/>
+      <rect x="7.5" y="13.5" width="9" height="2" rx="1" fill="#94a3b8"/>
+      <rect x="7.5" y="18" width="6.5" height="2" rx="1" fill="#cbd5e1"/>
+      <circle cx="22.5" cy="21.5" r="7" fill="url(#g3d-red)"/>
+      <path d="M19.5 21.8 22.5 18.6l3 3.2M22.5 18.8v6" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
     </symbol>
   </svg>
 
@@ -136,6 +146,10 @@
      <button data-tab="dashboard" onclick="App.switchTab('dashboard')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
         <img src="./icon-forms.png" alt="แบบฟอร์ม" class="w-6 h-6 object-contain icon-3d shrink-0" />
         <span>แบบฟอร์ม</span>
+      </button>
+      <button data-tab="reports" onclick="App.switchTab('reports')" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition">
+        <svg class="w-6 h-6 icon-3d shrink-0"><use href="#ico-3d-reports"></use></svg>
+        <span>ส่งรายงานสืบ</span>
       </button>
     </nav>
     <div class="p-3 border-t app-border text-[11px] app-muted text-center">
@@ -179,28 +193,33 @@
 
       <section id="tab-incident" class="tab-panel"></section>
       <section id="tab-registry" class="tab-panel hidden"></section>
-      <section id="tab-dashboard" class="tab-panel hidden"></section>
+    <section id="tab-dashboard" class="tab-panel hidden"></section>
       <section id="tab-suspects" class="tab-panel hidden"></section>
+      <section id="tab-reports" class="tab-panel hidden"></section>
     </main>
   </div>
 
 <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 app-header border-t app-border grid grid-cols-4 px-1 py-1.5" id="mobile-nav">
-    <button data-tab="incident" onclick="App.switchTab('incident')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-1">
-      <img src="./icon-incident.png" alt="บันทึกเหตุ" class="w-8 h-8 object-contain icon-3d" />
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 app-header border-t app-border grid grid-cols-5 px-1 py-1.5" id="mobile-nav">
+    <button data-tab="incident" onclick="App.switchTab('incident')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[10px] leading-tight whitespace-nowrap gap-1">
+      <img src="./icon-incident.png" alt="บันทึกเหตุ" class="w-7 h-7 object-contain icon-3d" />
       <span>บันทึกเหตุ</span>
     </button>
-    <button data-tab="registry" onclick="App.switchTab('registry')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-1">
-      <img src="./icon-registry.png" alt="ทะเบียนคดี" class="w-8 h-8 object-contain icon-3d" />
+    <button data-tab="registry" onclick="App.switchTab('registry')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[10px] leading-tight whitespace-nowrap gap-1">
+      <img src="./icon-registry.png" alt="ทะเบียนคดี" class="w-7 h-7 object-contain icon-3d" />
       <span>ทะเบียนคดี</span>
     </button>
-  <button data-tab="suspects" onclick="App.switchTab('suspects')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-1">
-      <img src="./icon-suspects.png" alt="ผู้ต้องหา" class="w-8 h-8 object-contain icon-3d" />
+    <button data-tab="suspects" onclick="App.switchTab('suspects')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[10px] leading-tight whitespace-nowrap gap-1">
+      <img src="./icon-suspects.png" alt="ผู้ต้องหา" class="w-7 h-7 object-contain icon-3d" />
       <span>ผู้ต้องหา</span>
     </button>
-  <button data-tab="dashboard" onclick="App.switchTab('dashboard')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[11px] gap-1">
-      <img src="./icon-forms.png" alt="แบบฟอร์ม" class="w-8 h-8 object-contain icon-3d" />
+    <button data-tab="dashboard" onclick="App.switchTab('dashboard')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[10px] leading-tight whitespace-nowrap gap-1">
+      <img src="./icon-forms.png" alt="แบบฟอร์ม" class="w-7 h-7 object-contain icon-3d" />
       <span>แบบฟอร์ม</span>
+    </button>
+    <button data-tab="reports" onclick="App.switchTab('reports')" class="nav-btn-mobile flex flex-col items-center justify-center py-1 rounded-lg text-[10px] leading-tight whitespace-nowrap gap-1">
+      <svg class="w-7 h-7 icon-3d"><use href="#ico-3d-reports"></use></svg>
+      <span>ส่งรายงานสืบ</span>
     </button>
   </nav>
 
@@ -218,11 +237,12 @@
   <!-- Toast -->
   <div id="toast-container" class="fixed bottom-24 md:bottom-5 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 <!-- Scripts (โหลดตามลำดับ) -->
-<script src="js/data.js?v=5"></script>
+<script src="js/data.js?v=6"></script>
 <script src="js/incident.js?v=20"></script>
 <script src="js/registry.js?v=19"></script>
 <script src="js/dashboard.js?v=18"></script>
 <script src="js/suspects.js?v=5"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/reports.js?v=1"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>
