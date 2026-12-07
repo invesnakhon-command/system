@@ -3,12 +3,14 @@ window.App = window.App || {};
 App.STORAGE_KEYS = {
   CASES: 'police_nst_cases_v2',
   SUSPECTS: 'police_nst_suspects_v2',
+  REPORTS: 'police_nst_reports_v1',
   THEME: 'police_theme_mode'
 };
 
 App.state = {
   cases: [],
   suspects: [],
+  reports: [],
   activeTab: 'incident',
   activeFolder: '111',
   theme: 'dark',
@@ -250,11 +252,27 @@ App.loadData = function () {
     App.state.suspects = structuredClone(App.SEED_SUSPECTS);
   }
 
+ try {
+    const rawReports = localStorage.getItem(App.STORAGE_KEYS.REPORTS);
+    const parsedReports = rawReports ? JSON.parse(rawReports) : null;
+    App.state.reports = Array.isArray(parsedReports) ? parsedReports : [];
+  } catch {
+    App.state.reports = [];
+  }
+
   try {
     const savedTheme = localStorage.getItem(App.STORAGE_KEYS.THEME);
     App.state.theme = savedTheme === 'light' ? 'light' : 'dark';
   } catch {
     App.state.theme = 'dark';
+  }
+};
+
+App.saveReports = function () {
+  try {
+    localStorage.setItem(App.STORAGE_KEYS.REPORTS, JSON.stringify(App.state.reports));
+  } catch (e) {
+    App.showToast('บันทึกประวัติการส่งมอบไม่สำเร็จ (พื้นที่เครื่องเต็ม)', 'error');
   }
 };
 
@@ -339,4 +357,12 @@ App.syncSuspect = function (suspectObj) {
 App.removeSuspectFromSheet = function (id) {
   App.saveSuspects();
   return App.apiPost({ action: 'deleteSuspect', id });
+};
+
+App.syncReport = function (reportObj) {
+  App.saveReports();
+};
+
+App.removeReportFromSheet = function (id) {
+  App.saveReports();
 };
