@@ -400,8 +400,9 @@ const filters = { query: '', folder: 'all', status: 'all', cctv: 'all' };
   let showMonthPicker = false;
 
   function getFilteredCases() {
+    const targetDate = App.state.selectedDate || (!filters.query.trim() ? App.getTodayIso() : null);
     return App.state.cases.filter(c => {
-      if (App.state.selectedDate && c.reportDate !== App.state.selectedDate) return false;
+      if (targetDate && c.reportDate !== targetDate) return false;
       if (filters.folder !== 'all' && c.folder !== filters.folder) return false;
       if (filters.status !== 'all' && c.status !== filters.status) return false;
       if (filters.cctv !== 'all' && c.cctv !== filters.cctv) return false;
@@ -532,24 +533,29 @@ for (let d = 1; d <= daysInMonth; d++) {
               <span>แสดงวันที่ ${App.formatThaiDate(App.state.selectedDate)}</span>
               <span class="cal-shift-tag shift-${App.getShiftFromIso(App.state.selectedDate)}">เวร ชป.${App.getShiftFromIso(App.state.selectedDate)}</span>
             </div>
-            <button type="button" onclick="App.registry.selectDate(null)" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold">แสดงทุกวัน</button>
+           <button type="button" onclick="App.registry.selectDate(null)" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold">กลับวันปัจจุบัน</button>
           </div>
         ` : ''}
       </div>
     `;
   }
 
-  function render() {
+ function render() {
     const container = document.getElementById('tab-registry');
     const list = getFilteredCases();
+    const activeDate = App.state.selectedDate || (!filters.query.trim() ? App.getTodayIso() : null);
 
-    // จัดกลุ่มตามวันที่รับแจ้งเหตุ
+    // จัดกลุ่มตามวันที่รับแจ้งเหตุ (แสดงหัวข้อวันปัจจุบันเสมอแม้ยังไม่มีเหตุ)
     const groups = {};
-    list.forEach(c => {
-      const key = c.reportDate || 'ไม่ระบุวันที่';
-      if (!groups[key]) groups[key] = [];
-      groups[key].push(c);
-    });
+    if (activeDate) {
+      groups[activeDate] = list;
+    } else {
+      list.forEach(c => {
+        const key = c.reportDate || 'ไม่ระบุวันที่';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(c);
+      });
+    }
 
     container.innerHTML = `
       <div class="space-y-4">
@@ -576,10 +582,11 @@ for (let d = 1; d <= daysInMonth; d++) {
         <div id="registry-case-list" class="space-y-4 scroll-mt-24">
           ${Object.keys(groups).length ? Object.entries(groups).map(([dateKey, items]) => `
             <div class="space-y-2">
-              <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-500/15 border app-border text-xs font-bold">
+            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-500/15 border app-border text-xs font-bold">
                 <span>🗓️ วันที่รับแจ้ง: ${App.formatThaiDate(dateKey)}</span>
                 <span class="shift-${App.getShiftFromIso(dateKey)} px-2 py-0.5 rounded-md">ชป.${App.getShiftFromIso(dateKey)} • ${items.length} คดี</span>
               </div>
+              ${items.length ? `
               <div class="grid grid-cols-1 gap-2.5">
                 ${items.map((c, idx) => `
                   <div onclick="App.registry.openModal('${c.id}')"
@@ -596,7 +603,7 @@ for (let d = 1; d <= daysInMonth; d++) {
                     </div>
 
                    <!-- กล่องวันเวลารับแจ้งเหตุชัดเจน -->
-                    <div class="sm:w-36 shrink-0 rounded-xl p-2.5 bg-rose-500/15 border border-rose-500/40 flex flex-row sm:flex-col items-center justify-between sm:justify-center text-center gap-1">
+                   <div class="sm:w-36 shrink-0 rounded-xl p-2.5 bg-rose-500/15 border border-rose-500/40 flex flex-row sm:flex-col items-center justify-between sm:justify-center text-center gap-1">
                       <div class="text-[11px] font-bold text-rose-400">🚨 รับแจ้งเหตุ</div>
                       <div class="text-base font-extrabold text-rose-300">${App.formatThaiDate(c.reportDate, true)}</div>
                       <div class="text-xs font-semibold app-muted">${c.reportTime || '--:--'} น.</div>
@@ -604,6 +611,7 @@ for (let d = 1; d <= daysInMonth; d++) {
                   </div>
                 `).join('')}
               </div>
+              ` : `<div class="tone-dark accent-blue text-center py-6 app-muted text-sm">ยังไม่มีข้อมูลคดีรับแจ้งในวันที่ ${App.formatThaiDate(dateKey)}</div>`}
             </div>
           `).join('') : `<div class="tone-dark accent-blue text-center py-8 app-muted text-sm">ไม่พบข้อมูลคดีตามเงื่อนไขที่เลือก</div>`}
      </div>
