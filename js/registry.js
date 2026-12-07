@@ -122,10 +122,8 @@ function buildSquadSummaryText(squadId, shiftObj) {
     const startThai = App.formatThaiDate ? App.formatThaiDate(shiftObj.dutyDateStr, true) : shiftObj.dutyDateStr;
     const endThai = App.formatThaiDate ? App.formatThaiDate(shiftObj.nextDateStr, true) : shiftObj.nextDateStr;
 
-    const lines = [
-      `📋สรุปเหตุประจำเวร ${squadId}`,
-      `🗓️ผลัดวันที่ ${startThai} (08.00 น.) – ${endThai} (07.59 น.)`,
-      `📊รวมทั้งหมด ${shiftObj.cases.length} เหตุ`,
+   const lines = [
+      `ขณะปฏิบัติหน้าที่มีเหตุการณ์ดังนี้`,
       ``
     ];
 
