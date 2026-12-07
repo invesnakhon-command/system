@@ -11,9 +11,13 @@ App.TAB_META = {
     title: 'แบบฟอร์ม',
     icon: '<img src="./icon-forms.png" alt="แบบฟอร์ม" class="w-8 h-8 object-contain icon-3d" />'
   },
-  suspects: {
+ suspects: {
     title: 'ประวัติผู้ต้องหา',
     icon: '<img src="./icon-suspects.png" alt="ประวัติผู้ต้องหา" class="w-8 h-8 object-contain icon-3d" />'
+  },
+  reports: {
+    title: 'ส่งรายงานสืบ',
+    icon: '<svg class="w-8 h-8 icon-3d"><use href="#ico-3d-reports"></use></svg>'
   }
 };
 App.applyTheme = function (theme) {
@@ -61,8 +65,9 @@ if (tabName === 'incident') App.incident.render();
     App.registry.resetToCurrentMonth();
     App.registry.render();
   }
-  if (tabName === 'dashboard') App.dashboard.render();
+if (tabName === 'dashboard') App.dashboard.render();
   if (tabName === 'suspects') App.suspects.render();
+  if (tabName === 'reports') App.reports.render();
 
  setTimeout(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
