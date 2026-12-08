@@ -641,9 +641,10 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   border: none !important;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65) !important;
   padding: 0.4rem !important;
-  gap: 0.35rem;
+ gap: 0.35rem;
   transform: translate3d(0, 0, 0);
   -webkit-transform: translate3d(0, 0, 0);
+  transition: transform 0.25s ease, opacity 0.25s ease;
 }
 
 .nav-btn-mobile {
@@ -728,6 +729,14 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 /* ซ่อนแถบเมนู 4 แท็บด้านล่างอัตโนมัติขณะกำลังพิมพ์ */
 #mobile-nav.keyboard-hidden {
   display: none !important;
+}
+
+/* ซ่อนแถบเมนูด้านล่างอัตโนมัติเมื่อเลื่อนหน้าลง */
+#mobile-nav.scroll-hidden {
+  transform: translate3d(0, 150%, 0) !important;
+  -webkit-transform: translate3d(0, 150%, 0) !important;
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (max-width: 1023px) {
