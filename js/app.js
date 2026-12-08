@@ -1,23 +1,28 @@
 App.TAB_META = {
   incident: {
     title: 'บันทึกเหตุใหม่',
-    icon: '<img src="./icon-incident.png" alt="บันทึกเหตุใหม่" class="w-8 h-8 object-contain icon-3d" />'
+    icon: '<img src="./icon-incident.png" alt="บันทึกเหตุใหม่" class="w-8 h-8 object-contain icon-3d" />',
+    banner: './banner.png'
   },
   registry: {
     title: 'ทะเบียนคดี & แฟ้มประวัติ',
-    icon: '<img src="./icon-registry.png" alt="ทะเบียนคดี" class="w-8 h-8 object-contain icon-3d" />'
+    icon: '<img src="./icon-registry.png" alt="ทะเบียนคดี" class="w-8 h-8 object-contain icon-3d" />',
+    banner: './banner/banner-registry.webp'
   },
  dashboard: {
     title: 'แบบฟอร์ม',
-    icon: '<img src="./icon-forms.png" alt="แบบฟอร์ม" class="w-8 h-8 object-contain icon-3d" />'
+    icon: '<img src="./icon-forms.png" alt="แบบฟอร์ม" class="w-8 h-8 object-contain icon-3d" />',
+    banner: './banner/banner-forms.webp'
   },
  suspects: {
     title: 'ประวัติผู้ต้องหา',
-    icon: '<img src="./icon-suspects.png" alt="ประวัติผู้ต้องหา" class="w-8 h-8 object-contain icon-3d" />'
+    icon: '<img src="./icon-suspects.png" alt="ประวัติผู้ต้องหา" class="w-8 h-8 object-contain icon-3d" />',
+    banner: './banner/banner-suspects.webp'
   },
   reports: {
     title: 'ส่งรายงานสืบ',
-    icon: '<svg class="w-8 h-8 icon-3d"><use href="#ico-3d-reports"></use></svg>'
+    icon: '<svg class="w-8 h-8 icon-3d"><use href="#ico-3d-reports"></use></svg>',
+    banner: './banner/banner-reports.webp'
   }
 };
 App.applyTheme = function (theme) {
@@ -57,6 +62,16 @@ const meta = App.TAB_META[tabName];
   if (meta) {
     document.getElementById('header-title').textContent = meta.title;
     document.getElementById('header-icon').innerHTML = meta.icon;
+
+    const bannerImg = document.getElementById('tab-banner-img');
+    if (bannerImg) {
+      bannerImg.onerror = function () {
+        this.onerror = null;
+        this.src = './banner.png';
+      };
+      bannerImg.src = meta.banner || './banner.png';
+      bannerImg.alt = `แบนเนอร์${meta.title} สภ.เมืองนครศรีธรรมราช`;
+    }
   }
   App.updateTotalBadge();
 
