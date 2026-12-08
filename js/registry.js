@@ -294,11 +294,11 @@ let officerMode = 'investigator'; // 'investigator' | 'detective'
 
     return `
       <div class="space-y-2.5">
-      <button type="button" onclick="App.registry.toggleCurrentShiftSummary()"
-          class="w-full py-3.5 px-4 rounded-2xl text-base sm:text-lg font-extrabold tracking-wide transition active:scale-[0.99] flex items-center justify-center gap-2.5 shadow-md ${showCurrentShiftSummary
-            ? 'bg-emerald-600 text-white border-2 border-emerald-400 shadow-emerald-600/25'
-            : 'bg-emerald-500/20 text-emerald-400 border-2 border-emerald-500/50 hover:bg-emerald-500/30'}">
-          <span class="text-xl leading-none">📋</span>
+     <button type="button" onclick="App.registry.toggleCurrentShiftSummary()"
+          class="w-full py-2.5 px-3.5 rounded-2xl text-sm font-bold transition active:scale-[0.99] flex items-center justify-center gap-2 ${showCurrentShiftSummary
+            ? 'bg-emerald-600 text-white shadow-md'
+            : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 hover:bg-emerald-500/25'}">
+          <span class="text-base leading-none">📋</span>
           <span>${showCurrentShiftSummary
             ? `ซ่อนสรุปเหตุการณ์ ${App.escapeHtml(shift.squad)}`
             : `สรุปเหตุการณ์ ${App.escapeHtml(shift.squad)} (${shift.cases.length} เหตุ)`}</span>
