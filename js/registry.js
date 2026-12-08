@@ -282,7 +282,11 @@ let officerMode = 'investigator'; // 'investigator' | 'detective'
     return lines.join('\n');
   }
 
-  function renderCurrentShiftSummaryBox() {
+ function renderCurrentShiftSummaryBox() {
+    const todayIso = App.getTodayIso();
+    if (filters.query.trim() || (App.state.selectedDate && App.state.selectedDate !== todayIso)) {
+      return '';
+    }
     const shift = getCurrentSummaryShift();
     const startThai = App.formatThaiDate ? App.formatThaiDate(shift.dutyDateStr, true) : shift.dutyDateStr;
     const endThai = App.formatThaiDate ? App.formatThaiDate(shift.nextDateStr, true) : shift.nextDateStr;
