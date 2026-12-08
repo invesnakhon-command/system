@@ -42,8 +42,8 @@ App.updateTotalBadge = function () {
 App.switchTab = function (tabName) {
   App.state.activeTab = tabName;
 
-  const mobileNav = document.getElementById('mobile-nav');
-  if (mobileNav) mobileNav.classList.remove('keyboard-hidden');
+ const mobileNav = document.getElementById('mobile-nav');
+  if (mobileNav) mobileNav.classList.remove('keyboard-hidden', 'scroll-hidden');
 
   document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
   const target = document.getElementById(`tab-${tabName}`);
@@ -221,6 +221,37 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     }
+  })();
+
+ // ซ่อนแถบเมนูด้านล่างเมื่อเลื่อนหน้าลง และแสดงขึ้นเมื่อเลื่อนหน้าขึ้น
+  (function setupAutoHideNavOnScroll() {
+    const mobileNav = document.getElementById('mobile-nav');
+    if (!mobileNav) return;
+
+    let lastScrollY = window.scrollY || 0;
+    let ticking = false;
+    const THRESHOLD = 10;
+
+    window.addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const currentY = window.scrollY || 0;
+        const diff = currentY - lastScrollY;
+
+        if (currentY <= 20) {
+          mobileNav.classList.remove('scroll-hidden');
+          lastScrollY = Math.max(0, currentY);
+        } else if (diff > THRESHOLD && currentY > 60) {
+          mobileNav.classList.add('scroll-hidden');
+          lastScrollY = currentY;
+        } else if (diff < -THRESHOLD) {
+          mobileNav.classList.remove('scroll-hidden');
+          lastScrollY = currentY;
+        }
+        ticking = false;
+      });
+    }, { passive: true });
   })();
 
   // ป้องกันการถ่างนิ้วซูมหน้าจอบน iOS Safari / PWA
