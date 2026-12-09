@@ -337,16 +337,10 @@ let officerMode = 'investigator'; // 'investigator' | 'detective'
   }
 
   function renderSquadCard() {
-    const folderBadge = (folder) => {
+   const folderBadge = (folder) => {
       if (folder === '231') return 'bg-red-500/20 text-red-400 border-red-500/30';
       if (folder === 'อนาจาร') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
       return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
-    };
-
-    const statusBadge = (st) => {
-      if (st === 'จับกุมแล้ว') return 'bg-emerald-500/20 text-emerald-400';
-      if (st === 'ปิดคดี') return 'bg-sky-500/20 text-sky-400';
-      return 'bg-amber-500/20 text-amber-400';
     };
 
    const squadShifts = selectedSquad ? getSquadShifts(selectedSquad) : [];
@@ -515,16 +509,10 @@ function normalizeOfficerName(name) {
       ? allCases.filter(c => getOfficerNames(c, officerMode).includes(selectedOfficer))
       : [];
 
-    const folderBadge = (folder) => {
+   const folderBadge = (folder) => {
       if (folder === '231') return 'bg-red-500/20 text-red-400 border-red-500/30';
       if (folder === 'อนาจาร') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
       return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
-    };
-
-    const statusBadge = (st) => {
-      if (st === 'จับกุมแล้ว') return 'bg-emerald-500/20 text-emerald-400';
-      if (st === 'ปิดคดี') return 'bg-sky-500/20 text-sky-400';
-      return 'bg-amber-500/20 text-amber-400';
     };
 
     return `
@@ -591,12 +579,11 @@ function normalizeOfficerName(name) {
                 ${matchedCases.map(c => `
                 <div onclick="App.registry.openModal('${c.id}', true)"
                     class="p-3 rounded-xl border app-border bg-black/15 hover:border-amber-500/50 cursor-pointer transition space-y-1">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                   <div class="flex flex-wrap items-center justify-between gap-1.5">
                       <div class="flex items-center gap-1.5 min-w-0">
                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${folderBadge(c.folder)}">เหตุ ${App.escapeHtml(c.folder || '111')}</span>
                         <span class="font-bold text-xs truncate">${App.escapeHtml(c.type || 'ไม่ระบุประเภทเหตุ')}</span>
                       </div>
-                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${statusBadge(c.status)}">${App.escapeHtml(c.status || 'อยู่ระหว่างสืบสวน')}</span>
                     </div>
                     <div class="text-[11px] app-muted">
                       ⏰ ${App.escapeHtml(c.incidentDate || '-')}${c.incidentTime ? ` เวลา ${App.escapeHtml(c.incidentTime)} น.` : ''}
@@ -614,7 +601,7 @@ function normalizeOfficerName(name) {
       </div>
     `;
   }
-const filters = { query: '', folder: 'all', status: 'all' };
+const filters = { query: '', folder: 'all' };
   let confirmDeleteId = null;
   let showMonthPicker = false;
 
@@ -665,8 +652,7 @@ const filters = { query: '', folder: 'all', status: 'all' };
     const terms = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return App.state.cases.filter(c => {
       if (targetDate && c.reportDate !== targetDate) return false;
-      if (filters.folder !== 'all' && c.folder !== filters.folder) return false;
-      if (filters.status !== 'all' && c.status !== filters.status) return false;
+     if (filters.folder !== 'all' && c.folder !== filters.folder) return false;
       if (terms.length) {
         const hay = buildCaseSearchText(c);
         if (!terms.every(t => hay.includes(t))) return false;
@@ -1024,15 +1010,6 @@ return {
           const len = input.value.length;
           input.setSelectionRange(len, len);
         }
-      }
-    },
-    updateStatus(id, status) {
-      const c = App.state.cases.find(x => x.id === id);
-      if (c) {
-        c.status = status;
-        App.syncCase(c);
-        render();
-        App.showToast(`เปลี่ยนสถานะเป็น "${status}" แล้ว`);
       }
     },
    copyCaseLine(id) {
