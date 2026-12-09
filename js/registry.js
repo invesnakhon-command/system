@@ -833,10 +833,10 @@ for (let d = 1; d <= daysInMonth; d++) {
               ` : `<div class="tone-dark accent-blue text-center py-6 app-muted text-sm">ยังไม่มีข้อมูลคดีรับแจ้งในวันที่ ${App.formatThaiDate(dateKey)}</div>`}
             </div>
           `).join('') : `<div class="tone-dark accent-blue text-center py-8 app-muted text-sm">ไม่พบข้อมูลคดีตามเงื่อนไขที่เลือก</div>`}
-    </div>
+  </div>
    ${renderCurrentShiftSummaryBox()}
-   ${renderSquadCard()}
     ${renderOfficerWorkload()}
+   ${renderSquadCard()}
   </div>
   `;
 }
