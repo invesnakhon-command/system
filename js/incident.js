@@ -245,9 +245,10 @@ function render() {
     const container = document.getElementById('tab-incident');
     const folder = App.state.activeFolder;
     const f = forms[folder];
-    const is111 = folder === '111';
+   const is111 = folder === '111';
     const is231 = folder === '231';
     const isAnajan = folder === 'อนาจาร';
+    const isAndroid = /Android/i.test(navigator.userAgent);
     const accent = is111 ? 'accent-gold' : is231 ? 'accent-red' : 'accent-green';
     const folderBodyClass = is111 ? 'folder-body-111' : is231 ? 'folder-body-231' : 'folder-body-anajan';
 
@@ -293,7 +294,7 @@ function render() {
                 `).join('')}
               </div>
             </div>
-            <!-- 2. วันเวลาเกิดเหตุ & รับแจ้ง -->
+         <!-- 2. วันเวลาเกิดเหตุ & รับแจ้ง -->
             <div class="tone-light ${accent} space-y-3">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -302,7 +303,9 @@ function render() {
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <input type="date" class="field-input" value="${f.incidentDate}" oninput="App.incident.updateField('incidentDate', this.value)" />
-                  <input type="time" class="field-input" value="${f.incidentTime}" oninput="App.incident.updateField('incidentTime', this.value)" />
+                  ${isAndroid
+                    ? `<input type="text" inputmode="numeric" maxlength="5" class="field-input h-10" value="${App.escapeHtml(f.incidentTime)}" placeholder="เช่น 18:54" oninput="App.incident.onTimeTextInput('incidentTime', this)" onblur="App.incident.onTimeTextBlur('incidentTime', this)" />`
+                    : `<input type="time" class="field-input" value="${f.incidentTime}" oninput="App.incident.updateField('incidentTime', this.value)" />`}
                 </div>
               </div>
               <div>
@@ -312,7 +315,9 @@ function render() {
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <input type="date" class="field-input" value="${f.reportDate}" oninput="App.incident.updateField('reportDate', this.value)" />
-                  <input type="time" class="field-input" value="${f.reportTime}" oninput="App.incident.updateField('reportTime', this.value)" />
+                  ${isAndroid
+                    ? `<input type="text" inputmode="numeric" maxlength="5" class="field-input h-10" value="${App.escapeHtml(f.reportTime)}" placeholder="เช่น 18:54" oninput="App.incident.onTimeTextInput('reportTime', this)" onblur="App.incident.onTimeTextBlur('reportTime', this)" />`
+                    : `<input type="time" class="field-input" value="${f.reportTime}" oninput="App.incident.updateField('reportTime', this.value)" />`}
                 </div>
               </div>
             </div>
@@ -691,9 +696,36 @@ let lastSavedNote = null;
       App.state.activeFolder = folder;
       render();
     },
-  updateField(key, val) {
+ updateField(key, val) {
       forms[App.state.activeFolder][key] = val;
       refreshPreviewOnly();
+    },
+    onTimeTextInput(key, inputEl) {
+      const digits = String(inputEl.value || '').replace(/\D/g, '').slice(0, 4);
+      const formatted = digits.length > 2
+        ? `${digits.slice(0, 2)}:${digits.slice(2)}`
+        : digits;
+      inputEl.value = formatted;
+      forms[App.state.activeFolder][key] = formatted;
+      refreshPreviewOnly();
+    },
+    onTimeTextBlur(key, inputEl) {
+      let digits = String(inputEl.value || '').replace(/\D/g, '').slice(0, 4);
+      if (!digits) {
+        inputEl.value = '';
+        forms[App.state.activeFolder][key] = '';
+        refreshPreviewOnly();
+        return;
+      }
+      if (digits.length === 3) digits = '0' + digits; // เช่น พิมพ์ 930 ➔ 09:30
+      if (digits.length === 4) {
+        const hh = Math.min(23, parseInt(digits.slice(0, 2), 10));
+        const mm = Math.min(59, parseInt(digits.slice(2, 4), 10));
+        const normalized = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+        inputEl.value = normalized;
+        forms[App.state.activeFolder][key] = normalized;
+        refreshPreviewOnly();
+      }
     },
     onInvestigatorInput(val) {
       forms[App.state.activeFolder].investigator = val;
