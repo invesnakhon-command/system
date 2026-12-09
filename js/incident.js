@@ -356,8 +356,8 @@ function render() {
                 </div>
               </div>
             <div class="pt-1 border-t app-border">
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <div class="font-semibold text-xs">🏠 ที่อยู่</div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <div class="font-bold text-sm">🏠 ที่อยู่</div>
                   <button type="button" onclick="App.incident.copyLocationToVictim()"
                     class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap shrink-0 transition active:scale-95 ${is231 ? 'bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30' : isAnajan ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/40 hover:bg-amber-500/30'}">
                     ที่อยู่เดียวกับที่เกิดเหตุ
