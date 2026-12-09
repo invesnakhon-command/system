@@ -611,13 +611,17 @@ let lastSavedNote = null;
           <pre class="text-xs whitespace-pre-wrap break-words font-sans leading-relaxed">${App.escapeHtml(fullText)}</pre>
         </div>
 
-        <div class="flex items-center gap-2 pt-1">
+      <div class="flex items-center gap-2 pt-1">
           <button type="button" onclick="App.incident.shareToNotes()"
-            class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+            class="flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 active:scale-[0.98] transition flex items-center justify-center gap-1.5 whitespace-nowrap">
             <span>📝</span><span>ส่งเข้าแอปโน้ต</span>
           </button>
+          <button type="button" onclick="App.incident.copySavedNote()"
+            class="flex-1 py-2.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white active:scale-[0.98] transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <span>📋</span><span>คัดลอกข้อความ</span>
+          </button>
           <button type="button" onclick="App.closeModal()"
-            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border app-border app-muted hover:border-slate-400 active:scale-[0.98] transition">
+            class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border app-border app-muted hover:border-slate-400 active:scale-[0.98] transition shrink-0">
             ปิด
           </button>
         </div>
@@ -650,11 +654,34 @@ let lastSavedNote = null;
     } catch (_) {
       App.showToast('ไม่สามารถเปิดหน้าต่างแชร์ได้ กรุณาคัดลอกจากช่องตัวอย่าง', 'error');
     }
-    App.closeModal();
+   App.closeModal();
+  }
+
+  async function copySavedNote() {
+    if (!lastSavedNote || !lastSavedNote.text) return;
+    try {
+      await navigator.clipboard.writeText(lastSavedNote.text);
+      App.showToast('คัดลอกข้อความเรียบร้อยแล้ว');
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = lastSavedNote.text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        App.showToast('คัดลอกข้อความเรียบร้อยแล้ว');
+      } catch {
+        App.showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกจากกล่องตัวอย่าง', 'error');
+      }
+      ta.remove();
+    }
   }
 
   return {
     shareToNotes,
+    copySavedNote,
     render,
     switchFolder(folder) {
       App.state.activeFolder = folder;
