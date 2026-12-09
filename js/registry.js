@@ -630,8 +630,8 @@ const filters = { query: '', folder: 'all', status: 'all', cctv: 'all' };
         const hay = `${c.type} ${c.victim?.name || ''} ${c.location?.tambon || ''} ${c.detective || ''} ${c.investigator || ''} ${c.details || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
-      return true;
-    }).sort((a, b) => `${b.reportDate} ${b.reportTime || ''}`.localeCompare(`${a.reportDate} ${a.reportTime || ''}`));
+     return true;
+    }).sort((a, b) => `${a.reportDate || ''} ${a.reportTime || ''}`.localeCompare(`${b.reportDate || ''} ${b.reportTime || ''}`));
   }
 
   function renderCalendar() {
