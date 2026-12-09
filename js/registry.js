@@ -574,12 +574,24 @@ function normalizeOfficerName(name) {
               <button type="button" onclick="App.registry.selectOfficer('${encodeURIComponent(selectedOfficer)}')"
                 class="px-2 py-0.5 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
             </div>
-            ${matchedCases.length ? `
+          ${matchedCases.length ? `
               <div class="space-y-2">
-                ${matchedCases.map(c => `
+                ${matchedCases.map(c => {
+                  const is111 = !c.folder || c.folder === '111';
+                  const is231 = c.folder === '231';
+                  const rawItems = c.items || c.lostItems || c.properties || [];
+                  const lostText = Array.isArray(rawItems)
+                    ? rawItems.map(it => (typeof it === 'string' ? it : (it?.name || it?.text || it?.detail || ''))).filter(Boolean).join(', ')
+                    : String(rawItems || '').trim();
+                  const rawInjuries = c.injuries || [];
+                  const injuryText = Array.isArray(rawInjuries)
+                    ? rawInjuries.map(it => String(it || '').trim()).filter(Boolean).join(', ')
+                    : String(rawInjuries || '').trim();
+
+                  return `
                 <div onclick="App.registry.openModal('${c.id}', true)"
                     class="p-3 rounded-xl border app-border bg-black/15 hover:border-amber-500/50 cursor-pointer transition space-y-1">
-                   <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
                       <div class="flex items-center gap-1.5 min-w-0">
                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${folderBadge(c.folder)}">เหตุ ${App.escapeHtml(c.folder || '111')}</span>
                         <span class="font-bold text-xs truncate">${App.escapeHtml(c.type || 'ไม่ระบุประเภทเหตุ')}</span>
@@ -592,8 +604,14 @@ function normalizeOfficerName(name) {
                     <div class="text-[11px] app-muted truncate">
                       📍 ${App.escapeHtml(App.formatAddress(c.location))}
                     </div>
+                    ${is111
+                      ? `<div class="text-[11px] text-amber-400 truncate">📦 ทรัพย์สินที่สูญหาย: ${App.escapeHtml(lostText || '-')}</div>`
+                      : is231
+                        ? `<div class="text-[11px] text-rose-400 truncate">🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'บาดเจ็บ'}: ${App.escapeHtml(injuryText || '-')}</div>`
+                        : (injuryText ? `<div class="text-[11px] text-emerald-400 truncate">🩹 ได้รับบาดเจ็บ/เสียหาย: ${App.escapeHtml(injuryText)}</div>` : '')}
                   </div>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             ` : `<div class="text-xs app-muted text-center py-3">ไม่พบคดี</div>`}
           </div>
