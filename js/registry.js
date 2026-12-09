@@ -121,9 +121,9 @@ let officerMode = 'investigator'; // 'investigator' | 'detective'
   function getCurrentSummaryShift() {
     const now = new Date();
     let dutyUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    if (nowMinutes <= 9 * 60) {
-      dutyUtc -= 86400000; // จนถึง 09.00 น. ยังสรุปเหตุของผลัดเดิม
+   const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    if (nowMinutes < 9 * 60) {
+      dutyUtc -= 86400000; // ก่อน 09.00 น. ยังแสดงและสรุปเหตุของผลัดเดิม
     }
 
     const fmtIso = (utcMs) => {
@@ -665,12 +665,34 @@ const filters = { query: '', folder: 'all' };
     return parts.join(' ').toLowerCase();
   }
 
+ function isCarryoverShiftTime() {
+    const now = new Date();
+    return (now.getHours() * 60 + now.getMinutes()) < 9 * 60;
+  }
+
+  function getActiveDutyDate() {
+    const todayIso = App.getTodayIso();
+    const selected = App.state.selectedDate;
+    if (!selected) {
+      if (filters.query.trim()) return null;
+      return isCarryoverShiftTime() ? getCurrentSummaryShift().dutyDateStr : todayIso;
+    }
+    // กรณีเลือกวันปัจจุบันในช่วงก่อน 09.00 น. ให้ยังแสดงเหตุของเวรก่อนหน้าอยู่
+    if (selected === todayIso && isCarryoverShiftTime()) {
+      return getCurrentSummaryShift().dutyDateStr;
+    }
+    return selected;
+  }
+
   function getFilteredCases() {
-    const targetDate = App.state.selectedDate || (!filters.query.trim() ? App.getTodayIso() : null);
+    const targetDate = getActiveDutyDate();
     const terms = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return App.state.cases.filter(c => {
-      if (targetDate && c.reportDate !== targetDate) return false;
-     if (filters.folder !== 'all' && c.folder !== filters.folder) return false;
+      if (targetDate) {
+        const caseDutyDate = getDutyInfoFromReport(c.reportDate, c.reportTime).dutyDateStr || c.reportDate;
+        if (caseDutyDate !== targetDate) return false;
+      }
+      if (filters.folder !== 'all' && c.folder !== filters.folder) return false;
       if (terms.length) {
         const hay = buildCaseSearchText(c);
         if (!terms.every(t => hay.includes(t))) return false;
@@ -678,7 +700,6 @@ const filters = { query: '', folder: 'all' };
      return true;
     }).sort((a, b) => `${a.reportDate || ''} ${a.reportTime || ''}`.localeCompare(`${b.reportDate || ''} ${b.reportTime || ''}`));
   }
-
   function renderCalendar() {
     const year = App.state.calYear;
     const month = App.state.calMonth;
@@ -686,12 +707,14 @@ const filters = { query: '', folder: 'all' };
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const todayIso = App.getTodayIso();
 
- const dotsByDate = {};
+const dotsByDate = {};
     App.state.cases.forEach(c => {
-      if (!dotsByDate[c.reportDate]) dotsByDate[c.reportDate] = { '111': 0, '231': 0, 'อนาจาร': 0 };
-      if (c.folder === '111') dotsByDate[c.reportDate]['111']++;
-      else if (c.folder === '231') dotsByDate[c.reportDate]['231']++;
-      else dotsByDate[c.reportDate]['อนาจาร']++;
+      const dateKey = getDutyInfoFromReport(c.reportDate, c.reportTime).dutyDateStr || c.reportDate;
+      if (!dateKey) return;
+      if (!dotsByDate[dateKey]) dotsByDate[dateKey] = { '111': 0, '231': 0, 'อนาจาร': 0 };
+      if (c.folder === '111') dotsByDate[dateKey]['111']++;
+      else if (c.folder === '231') dotsByDate[dateKey]['231']++;
+      else dotsByDate[dateKey]['อนาจาร']++;
     });
     let cells = '';
     for (let i = 0; i < firstDay; i++) cells += `<div class="p-1"></div>`;
@@ -807,15 +830,22 @@ for (let d = 1; d <= daysInMonth; d++) {
  function render() {
     const container = document.getElementById('tab-registry');
     const list = getFilteredCases();
-    const activeDate = App.state.selectedDate || (!filters.query.trim() ? App.getTodayIso() : null);
+    const activeDate = getActiveDutyDate();
+    const todayIso = App.getTodayIso();
+    const isShowingCarryover = Boolean(
+      activeDate &&
+      activeDate !== todayIso &&
+      isCarryoverShiftTime() &&
+      (!App.state.selectedDate || App.state.selectedDate === todayIso)
+    );
 
-    // จัดกลุ่มตามวันที่รับแจ้งเหตุ (แสดงหัวข้อวันปัจจุบันเสมอแม้ยังไม่มีเหตุ)
+    // จัดกลุ่มตามวันที่ผลัดเวร (ช่วงก่อน 09.00 น. จะคงแสดงเหตุของเวรก่อนหน้าจนถึง 09.00 น.)
     const groups = {};
     if (activeDate) {
       groups[activeDate] = list;
     } else {
       list.forEach(c => {
-        const key = c.reportDate || 'ไม่ระบุวันที่';
+        const key = getDutyInfoFromReport(c.reportDate, c.reportTime).dutyDateStr || c.reportDate || 'ไม่ระบุวันที่';
         if (!groups[key]) groups[key] = [];
         groups[key].push(c);
       });
@@ -840,9 +870,9 @@ for (let d = 1; d <= daysInMonth; d++) {
         <div id="registry-case-list" class="space-y-4 scroll-mt-24">
           ${Object.keys(groups).length ? Object.entries(groups).map(([dateKey, items]) => `
             <div class="space-y-2">
-            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-500/15 border app-border text-xs font-bold">
-                <span>🗓️ วันที่รับแจ้ง: ${App.formatThaiDate(dateKey)}</span>
-                <span class="shift-${App.getShiftFromIso(dateKey)} px-2 py-0.5 rounded-md">ชป.${App.getShiftFromIso(dateKey)} • ${items.length} คดี</span>
+          <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-500/15 border app-border text-xs font-bold">
+                <span>🗓️ ${isShowingCarryover ? `เวรวันที่: ${App.formatThaiDate(dateKey)} (แสดงถึง 09.00 น.)` : `วันที่รับแจ้ง: ${App.formatThaiDate(dateKey)}`}</span>
+                <span class="shift-${App.getShiftFromIso(dateKey)} px-2 py-0.5 rounded-md shrink-0">ชป.${App.getShiftFromIso(dateKey)} • ${items.length} คดี</span>
               </div>
               ${items.length ? `
               <div class="grid grid-cols-1 gap-2.5">
