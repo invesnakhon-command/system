@@ -356,7 +356,13 @@ function render() {
                 </div>
               </div>
             <div class="pt-1 border-t app-border">
-                <div class="font-semibold text-xs mb-1.5">🏠 ที่อยู่</div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <div class="font-semibold text-xs">🏠 ที่อยู่</div>
+                  <button type="button" onclick="App.incident.copyLocationToVictim()"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap shrink-0 transition active:scale-95 ${is231 ? 'bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30' : isAnajan ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/40 hover:bg-amber-500/30'}">
+                    ที่อยู่เดียวกับที่เกิดเหตุ
+                  </button>
+                </div>
                 ${renderAddressFields('victim', f.victim.address)}
               </div>
               <div>
@@ -875,9 +881,33 @@ let lastSavedNote = null;
 
       refreshPreviewOnly();
     },
-   updateVictim(key, val) {
+  updateVictim(key, val) {
       forms[App.state.activeFolder].victim[key] = val;
       refreshPreviewOnly();
+    },
+    copyLocationToVictim() {
+      const f = forms[App.state.activeFolder];
+      f.victim.address = structuredClone(f.location);
+      const defaultMap = { amphoe: 'เมือง', province: 'นครศรีธรรมราช' };
+      const keys = ['house', 'road', 'soi', 'moo', 'tambon', 'amphoe', 'province'];
+      let updatedDom = false;
+      keys.forEach(key => {
+        const el = document.getElementById(`addr-victim-${key}`);
+        if (el) {
+          el.value = f.victim.address[key] || '';
+          if (defaultMap[key]) {
+            el.classList.toggle('addr-default-value', String(el.value).trim() === defaultMap[key]);
+          }
+          updatedDom = true;
+        }
+      });
+      if (updatedDom) {
+        refreshPreviewOnly();
+      } else {
+        f.isSaved = false;
+        render();
+      }
+      App.showToast('เติมที่อยู่เดียวกับที่เกิดเหตุแล้ว');
     },
     updateFinder(key, val) {
       forms[App.state.activeFolder].finder[key] = val;
