@@ -614,21 +614,62 @@ function normalizeOfficerName(name) {
       </div>
     `;
   }
-const filters = { query: '', folder: 'all', status: 'all', cctv: 'all' };
+const filters = { query: '', folder: 'all', status: 'all' };
   let confirmDeleteId = null;
   let showMonthPicker = false;
 
+  function buildCaseSearchText(c) {
+    const parts = [];
+    const collect = (val) => {
+      if (val === null || val === undefined || typeof val === 'boolean') return;
+      if (typeof val === 'string' || typeof val === 'number') {
+        const s = String(val).trim();
+        if (s) parts.push(s);
+        return;
+      }
+      if (Array.isArray(val)) {
+        val.forEach(collect);
+        return;
+      }
+      if (typeof val === 'object') {
+        Object.values(val).forEach(collect);
+      }
+    };
+    collect(c);
+
+    // เพิ่มข้อความรูปแบบที่แสดงผลจริง (ที่อยู่เต็ม, วันที่ไทย, เวร ชป., สถานะกล้อง)
+    if (App.formatAddress) {
+      parts.push(App.formatAddress(c.location));
+      parts.push(App.formatAddress(c.victim?.address));
+    }
+    if (App.formatThaiDate) {
+      if (c.reportDate) {
+        parts.push(App.formatThaiDate(c.reportDate, false));
+        parts.push(App.formatThaiDate(c.reportDate, true));
+      }
+      if (c.incidentDate) {
+        parts.push(App.formatThaiDate(c.incidentDate, false));
+        parts.push(App.formatThaiDate(c.incidentDate, true));
+      }
+    }
+    const squad = getSquadFromReport(c.reportDate, c.reportTime);
+    if (squad) parts.push(squad);
+    if (c.cctv === 'มีกล้อง') parts.push('มีกล้องวงจรปิด');
+    if (c.cctv === 'ไม่มีกล้อง') parts.push('ไม่มีกล้องวงจรปิด');
+
+    return parts.join(' ').toLowerCase();
+  }
+
   function getFilteredCases() {
     const targetDate = App.state.selectedDate || (!filters.query.trim() ? App.getTodayIso() : null);
+    const terms = filters.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return App.state.cases.filter(c => {
       if (targetDate && c.reportDate !== targetDate) return false;
       if (filters.folder !== 'all' && c.folder !== filters.folder) return false;
       if (filters.status !== 'all' && c.status !== filters.status) return false;
-      if (filters.cctv !== 'all' && c.cctv !== filters.cctv) return false;
-      if (filters.query.trim()) {
-        const q = filters.query.toLowerCase();
-        const hay = `${c.type} ${c.victim?.name || ''} ${c.location?.tambon || ''} ${c.detective || ''} ${c.investigator || ''} ${c.details || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+      if (terms.length) {
+        const hay = buildCaseSearchText(c);
+        if (!terms.every(t => hay.includes(t))) return false;
       }
      return true;
     }).sort((a, b) => `${a.reportDate || ''} ${a.reportTime || ''}`.localeCompare(`${b.reportDate || ''} ${b.reportTime || ''}`));
@@ -780,20 +821,14 @@ for (let d = 1; d <= daysInMonth; d++) {
       <div class="space-y-4">
         ${renderCalendar()}
 
-        <!-- ค้นหาและตัวกรอง -->
        <!-- ค้นหาและตัวกรอง -->
-   <div class="tone-light accent-blue grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="registry-search-input" type="text" class="field-input" value="${App.escapeHtml(filters.query)}" placeholder="🔍 ค้นหาคดี, ผู้เสียหาย, ตำบล, เจ้าหน้าที่..." oninput="App.registry.setFilter('query', this.value)" />
-         <select class="field-input" onchange="App.registry.setFilter('folder', this.value)">
+        <div class="tone-light accent-blue grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="registry-search-input" type="text" class="field-input sm:col-span-2" value="${App.escapeHtml(filters.query)}" placeholder="🔍 ค้นหาได้ทุกคำ (คดี, ชื่อ, เบอร์โทร, ที่อยู่, ทรัพย์สิน, พฤติการณ์...)" oninput="App.registry.setFilter('query', this.value)" />
+          <select class="field-input" onchange="App.registry.setFilter('folder', this.value)">
             <option value="all" ${filters.folder === 'all' ? 'selected' : ''}>ทุกแฟ้มคดี</option>
             <option value="111" ${filters.folder === '111' ? 'selected' : ''}>📁 เหตุ 111</option>
             <option value="231" ${filters.folder === '231' ? 'selected' : ''}>📁 เหตุ 231</option>
             <option value="อนาจาร" ${filters.folder === 'อนาจาร' ? 'selected' : ''}>📁 เหตุ อนาจาร</option>
-          </select>
-          <select class="field-input" onchange="App.registry.setFilter('cctv', this.value)">
-            <option value="all" ${filters.cctv === 'all' ? 'selected' : ''}>กล้อง CCTV ทั้งหมด</option>
-            <option value="มีกล้อง" ${filters.cctv === 'มีกล้อง' ? 'selected' : ''}>🟢 มีกล้อง</option>
-            <option value="ไม่มีกล้อง" ${filters.cctv === 'ไม่มีกล้อง' ? 'selected' : ''}>🔴 ไม่มีกล้อง</option>
           </select>
         </div>
 
