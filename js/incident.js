@@ -140,15 +140,19 @@ const forms = {
       { key: 'province', label: 'จ. (จังหวัด)', placeholder: 'นครศรีธรรมราช', clearDefault: 'นครศรีธรรมราช' }
     ];
     return `
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        ${fields.map((f, idx) => `
+   <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        ${fields.map((f, idx) => {
+          const isDefVal = f.clearDefault && String(obj[f.key] || '').trim() === f.clearDefault;
+          return `
           <div class="${idx === 6 ? 'col-span-2 sm:col-span-3' : ''} min-w-0">
             <label class="block text-[11px] app-muted mb-1">${f.label}</label>
-            <input type="text" class="field-input" value="${App.escapeHtml(obj[f.key])}" placeholder="${f.placeholder}"
-              ${f.clearDefault ? `onfocus="if(this.value==='${f.clearDefault}'){this.value='';App.incident.updateAddr('${prefix}','${f.key}','');}"` : ''}
-              oninput="App.incident.updateAddr('${prefix}','${f.key}',this.value)" />
+            <input id="addr-${prefix}-${f.key}" type="text" class="field-input ${isDefVal ? 'addr-default-value' : ''}" value="${App.escapeHtml(obj[f.key])}" placeholder="${f.placeholder}"
+              ${f.clearDefault ? `onfocus="if(this.value==='${f.clearDefault}'){this.value='';this.classList.remove('addr-default-value');App.incident.updateAddr('${prefix}','${f.key}','',this);}"` : ''}
+              ${f.clearDefault ? `onkeydown="if(event.key==='Enter'){event.preventDefault();this.value='${f.clearDefault}';this.classList.add('addr-default-value');App.incident.updateAddr('${prefix}','${f.key}','${f.clearDefault}',this);}"` : ''}
+              oninput="App.incident.updateAddr('${prefix}','${f.key}',this.value,this)" />
           </div>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
     `;
   }
@@ -812,10 +816,31 @@ let lastSavedNote = null;
       f.isSaved = false;
       render();
     },
-    updateAddr(prefix, key, val) {
+   updateAddr(prefix, key, val, inputEl) {
       const f = forms[App.state.activeFolder];
-      if (prefix === 'location') f.location[key] = val;
-      else f.victim.address[key] = val;
+      const addr = prefix === 'location' ? f.location : f.victim.address;
+      addr[key] = val;
+
+      // สลับสีข้อความเหลืองเมื่อตรงกับค่าเริ่มต้น (เมือง / นครศรีธรรมราช)
+      const defaultMap = { amphoe: 'เมือง', province: 'นครศรีธรรมราช' };
+      const targetEl = inputEl || document.getElementById(`addr-${prefix}-${key}`);
+      if (targetEl && defaultMap[key]) {
+        targetEl.classList.toggle('addr-default-value', String(val || '').trim() === defaultMap[key]);
+      }
+
+      // เมื่อพิมพ์คำว่า แขวง หรือ เขต ให้เติม กทม. ในช่องจังหวัดอัตโนมัติ
+      if (key === 'tambon' || key === 'amphoe') {
+        const isBkk = (addr.tambon || '').includes('แขวง') || (addr.amphoe || '').includes('เขต');
+        if (isBkk && addr.province !== 'กทม.') {
+          addr.province = 'กทม.';
+          const provEl = document.getElementById(`addr-${prefix}-province`);
+          if (provEl) {
+            provEl.value = 'กทม.';
+            provEl.classList.remove('addr-default-value');
+          }
+        }
+      }
+
       refreshPreviewOnly();
     },
    updateVictim(key, val) {
