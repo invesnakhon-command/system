@@ -343,6 +343,17 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
 }
 
+/* สีเหลืองสำหรับค่าเริ่มต้น เมือง / นครศรีธรรมราช ในช่องที่อยู่ */
+.field-input.addr-default-value {
+  color: #facc15 !important;
+  font-weight: 600;
+}
+
+[data-theme="light"] .field-input.addr-default-value {
+  color: #b45309 !important;
+  font-weight: 700;
+}
+
 [data-theme="light"] .tone-light {
   background-color: #ffffff !important;
   border: 1px solid #cbd5e1 !important;
