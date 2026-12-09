@@ -365,9 +365,9 @@ function render() {
                 </div>
                 ${renderAddressFields('victim', f.victim.address)}
               </div>
-              <div>
+             <div>
                 <label class="block text-[11px] app-muted mb-1">📞 เบอร์โทร</label>
-                <input type="tel" class="field-input" value="${App.escapeHtml(f.victim.phone)}" placeholder="08x-xxx-xxxx" oninput="App.incident.updateVictim('phone', this.value)" />
+                <input type="tel" inputmode="numeric" maxlength="11" class="field-input" value="${App.escapeHtml(f.victim.phone)}" placeholder="08x-xxxxxxx" oninput="App.incident.onPhoneInput('victim', this)" />
               </div>
             </div>
 
@@ -389,9 +389,9 @@ function render() {
                   <label class="block text-[11px] app-muted mb-1">🏠 ที่อยู่</label>
                   <input type="text" class="field-input" value="${App.escapeHtml(f.finder.address)}" placeholder="ที่อยู่ผู้พบศพ" oninput="App.incident.updateFinder('address', this.value)" />
                 </div>
-                <div>
+               <div>
                   <label class="block text-[11px] app-muted mb-1">📞 โทร</label>
-                  <input type="tel" class="field-input" value="${App.escapeHtml(f.finder.phone)}" placeholder="08x-xxx-xxxx" oninput="App.incident.updateFinder('phone', this.value)" />
+                  <input type="tel" inputmode="numeric" maxlength="11" class="field-input" value="${App.escapeHtml(f.finder.phone)}" placeholder="08x-xxxxxxx" oninput="App.incident.onPhoneInput('finder', this)" />
                 </div>
               </div>
             ` : ''}
@@ -909,8 +909,19 @@ let lastSavedNote = null;
       }
       App.showToast('เติมที่อยู่เดียวกับที่เกิดเหตุแล้ว');
     },
-    updateFinder(key, val) {
+   updateFinder(key, val) {
       forms[App.state.activeFolder].finder[key] = val;
+      refreshPreviewOnly();
+    },
+    onPhoneInput(target, inputEl) {
+      const digits = String(inputEl.value || '').replace(/\D/g, '').slice(0, 10);
+      const formatted = digits.length > 3
+        ? `${digits.slice(0, 3)}-${digits.slice(3)}`
+        : digits;
+      inputEl.value = formatted;
+      const f = forms[App.state.activeFolder];
+      if (target === 'finder') f.finder.phone = formatted;
+      else f.victim.phone = formatted;
       refreshPreviewOnly();
     },
     updateArray(arrKey, idx, val) {
