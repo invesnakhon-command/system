@@ -76,9 +76,18 @@ App.formatAddress = function (addr) {
   if (addr.road) parts.push(`ถ.${addr.road}`);
   if (addr.soi) parts.push(`ซ.${addr.soi}`);
   if (addr.moo) parts.push(`ม.${addr.moo}`);
-  if (addr.tambon) parts.push(`ต.${addr.tambon}`);
-  if (addr.amphoe) parts.push(`อ.${addr.amphoe}`);
-  if (addr.province) parts.push(`จ.${addr.province}`);
+  if (addr.tambon && addr.tambon.trim()) {
+    const t = addr.tambon.trim();
+    parts.push(t.includes('แขวง') ? t : `ต.${t}`);
+  }
+  if (addr.amphoe && addr.amphoe.trim()) {
+    const a = addr.amphoe.trim();
+    parts.push(a.includes('เขต') ? a : `อ.${a}`);
+  }
+  if (addr.province && addr.province.trim()) {
+    const p = addr.province.trim();
+    parts.push(/^(กทม\.?|กรุงเทพ)/.test(p) ? p : `จ.${p}`);
+  }
   return parts.length ? parts.join(' ') : '-';
 };
 
