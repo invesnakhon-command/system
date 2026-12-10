@@ -857,10 +857,39 @@ let lastSavedNote = null;
       f.isSaved = false;
       render();
     },
-   updateAddr(prefix, key, val, inputEl) {
+  updateAddr(prefix, key, val, inputEl) {
       const f = forms[App.state.activeFolder];
       const addr = prefix === 'location' ? f.location : f.victim.address;
+      const prevVal = String(addr[key] || '');
       addr[key] = val;
+
+      // เมื่อลบข้อความในช่อง ซอย / ถนน / ตำบล จนว่าง ให้ล้างช่องที่เชื่อมกันออกด้วย
+      // (ไม่ลบช่อง สถานที่/บ้านเลขที่ และคงค่า อ.เมือง จ.นครศรีธรรมราช ไว้)
+      const linkedKeys = ['soi', 'road', 'tambon'];
+      if (linkedKeys.includes(key) && prevVal.trim() !== '' && String(val || '').trim() === '') {
+        linkedKeys.forEach(k => {
+          if (k === key) return;
+          addr[k] = '';
+          const el = document.getElementById(`addr-${prefix}-${k}`);
+          if (el) el.value = '';
+        });
+
+        // หากก่อนหน้าเป็นพื้นที่ กทม. ให้คืนค่า อ.เมือง จ.นครศรีธรรมราช กลับมาเหมือนเดิม
+        if (addr.province === 'กทม.' || String(addr.amphoe || '').includes('เขต')) {
+          addr.amphoe = 'เมือง';
+          addr.province = 'นครศรีธรรมราช';
+          const aEl = document.getElementById(`addr-${prefix}-amphoe`);
+          const pEl = document.getElementById(`addr-${prefix}-province`);
+          if (aEl) {
+            aEl.value = 'เมือง';
+            aEl.classList.add('addr-default-value');
+          }
+          if (pEl) {
+            pEl.value = 'นครศรีธรรมราช';
+            pEl.classList.add('addr-default-value');
+          }
+        }
+      }
 
       // สลับสีข้อความเหลืองเมื่อตรงกับค่าเริ่มต้น (เมือง / นครศรีธรรมราช)
       const defaultMap = { amphoe: 'เมือง', province: 'นครศรีธรรมราช' };
