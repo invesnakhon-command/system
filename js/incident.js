@@ -156,7 +156,7 @@ const forms = {
         `;
         }).join('')}
       </div>
-      <div id="bkk-suggest-${prefix}" class="hidden mt-2 rounded-xl border border-amber-500/40 app-surface p-2 space-y-1 shadow-lg"></div>
+      <div id="bkk-suggest-${prefix}" class="hidden fixed top-14 left-3 right-3 z-50 max-h-52 overflow-y-auto backdrop-blur-md sm:static sm:max-h-none sm:mt-2 rounded-2xl border-2 border-amber-500/60 app-surface p-2.5 space-y-1.5 shadow-2xl"></div>
     `;
   }
 
