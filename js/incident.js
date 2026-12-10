@@ -156,7 +156,6 @@ const forms = {
         `;
         }).join('')}
       </div>
-      <div id="bkk-suggest-${prefix}" class="hidden fixed top-14 left-3 right-3 z-50 max-h-52 overflow-y-auto backdrop-blur-md sm:static sm:max-h-none sm:mt-2 rounded-2xl border-2 border-amber-500/60 app-surface p-2.5 space-y-1.5 shadow-2xl"></div>
     `;
   }
 
@@ -916,8 +915,34 @@ let lastSavedNote = null;
 
       refreshPreviewOnly();
     },
+   getSuggestBox() {
+      let box = document.getElementById('global-addr-suggest');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'global-addr-suggest';
+        box.className = 'hidden fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[9999] max-h-52 overflow-y-auto backdrop-blur-md rounded-2xl border-2 border-amber-500/60 app-surface p-2.5 space-y-1.5 shadow-2xl';
+        document.body.appendChild(box);
+        if (window.visualViewport && !window._addrSuggestVpBound) {
+          window._addrSuggestVpBound = true;
+          const syncPos = () => {
+            const el = document.getElementById('global-addr-suggest');
+            if (el && !el.classList.contains('hidden')) {
+              App.incident.positionSuggestBox(el);
+            }
+          };
+          window.visualViewport.addEventListener('scroll', syncPos);
+          window.visualViewport.addEventListener('resize', syncPos);
+        }
+      }
+      return box;
+    },
+    positionSuggestBox(box) {
+      if (!box) return;
+      const vpTop = window.visualViewport ? window.visualViewport.offsetTop : 0;
+      box.style.top = `${Math.round(vpTop + 56)}px`;
+    },
     renderLocalSuggest(prefix, key, val) {
-      const box = document.getElementById(`bkk-suggest-${prefix}`);
+      const box = App.incident.getSuggestBox();
       if (!box) return;
 
       const q = String(val || '').trim().replace(/^(ซอย|ซ\.|ถนน|ถ\.)\s*/g, '').toLowerCase();
@@ -1015,6 +1040,7 @@ let lastSavedNote = null;
           `).join('')}
         </div>
       `;
+     App.incident.positionSuggestBox(box);
       box.classList.remove('hidden');
     },
     pickLocalArea(prefix, idx) {
@@ -1045,7 +1071,7 @@ let lastSavedNote = null;
       refreshPreviewOnly();
     },
     renderBkkSuggest(prefix, key, val) {
-      const box = document.getElementById(`bkk-suggest-${prefix}`);
+      const box = App.incident.getSuggestBox();
       if (!box || !App.BKK_AREAS) return;
 
       const q = String(val || '').trim().replace(/^(แขวง|เขต|ต\.|อ\.)\s*/g, '');
@@ -1088,7 +1114,8 @@ let lastSavedNote = null;
         </div>
         <div class="flex flex-col gap-1">
           ${top.map(item => `
-            <button type="button"
+          <button type="button"
+              onmousedown="event.preventDefault()"
               onclick="App.incident.pickBkkArea('${prefix}','${item.tambon}','${item.amphoe}')"
               class="w-full text-left px-2.5 py-2 rounded-lg text-xs font-semibold border border-amber-500/25 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.99] transition flex items-center justify-between gap-2">
               <span class="truncate">${item.tambon ? `แขวง${item.tambon} • เขต${item.amphoe} กทม.` : `เขต${item.amphoe} • กทม.`}</span>
@@ -1097,6 +1124,7 @@ let lastSavedNote = null;
           `).join('')}
         </div>
       `;
+      App.incident.positionSuggestBox(box);
       box.classList.remove('hidden');
     },
     pickBkkArea(prefix, tambon, amphoe) {
@@ -1130,8 +1158,8 @@ let lastSavedNote = null;
       App.incident.hideBkkSuggest(prefix);
       refreshPreviewOnly();
     },
-    hideBkkSuggest(prefix) {
-      const box = document.getElementById(`bkk-suggest-${prefix}`);
+   hideBkkSuggest() {
+      const box = document.getElementById('global-addr-suggest');
       if (box) {
         box.classList.add('hidden');
         box.innerHTML = '';
