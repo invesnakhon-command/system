@@ -908,11 +908,14 @@ let lastSavedNote = null;
             provEl.classList.remove('addr-default-value');
           }
         }
-        App.incident.renderBkkSuggest(prefix, key, val);
+       if (key === 'tambon') {
+          App.incident.renderTambonSuggest(prefix, val);
+        } else {
+          App.incident.renderBkkSuggest(prefix, key, val);
+        }
       } else if (key === 'soi' || key === 'road') {
         App.incident.renderLocalSuggest(prefix, key, val);
       }
-
       refreshPreviewOnly();
     },
    getSuggestBox() {
@@ -1069,6 +1072,122 @@ let lastSavedNote = null;
 
       App.incident.hideBkkSuggest(prefix);
       refreshPreviewOnly();
+    },
+   renderTambonSuggest(prefix, val) {
+      const box = App.incident.getSuggestBox();
+      if (!box) return;
+
+      const q = String(val || '').trim().replace(/^(แขวง|ตำบล|ต\.)\s*/g, '').toLowerCase();
+      if (q.length < 2) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const norm = (s) => String(s || '').trim();
+      const seen = new Set();
+      const results = [];
+
+      const pushTambon = (tambonRaw, amphoeRaw, provinceRaw, source) => {
+        const tambon = norm(tambonRaw);
+        if (!tambon) return;
+        const amphoe = norm(amphoeRaw) || 'เมือง';
+        const province = norm(provinceRaw) || 'นครศรีธรรมราช';
+
+        const cleanT = tambon.replace(/^(แขวง|ตำบล|ต\.)\s*/g, '').toLowerCase();
+        if (!cleanT.includes(q)) return;
+
+        const dedupeKey = `${cleanT}|${amphoe.replace(/^(เขต|อำเภอ|อ\.)\s*/g, '')}|${province}`.toLowerCase();
+        if (seen.has(dedupeKey)) return;
+        seen.add(dedupeKey);
+
+        results.push({
+          soi: '',
+          road: '',
+          tambon,
+          amphoe,
+          province,
+          source,
+          exact: cleanT === q,
+          starts: cleanT.startsWith(q)
+        });
+      };
+
+      // 1. ดึงเฉพาะ ต. อ. จ. จากประวัติคดีเก่า (ไม่เอาชื่อซอยและถนน)
+      const cases = App.state?.cases || [];
+      for (let i = cases.length - 1; i >= 0; i--) {
+        const c = cases[i];
+        if (c?.location?.tambon) pushTambon(c.location.tambon, c.location.amphoe, c.location.province, 'history');
+        if (c?.victim?.address?.tambon) pushTambon(c.victim.address.tambon, c.victim.address.amphoe, c.victim.address.province, 'history');
+      }
+
+      // 2. ตำบลทั้งหมดใน อ.เมือง จ.นครศรีธรรมราช และจากฐานข้อมูลพื้นที่หลัก (ตัดชื่อถนนออก)
+      const mueangTambons = [
+        'ในเมือง', 'ท่าวัง', 'คลัง', 'โพธิ์เสด็จ', 'ปากนคร', 'ปากพูน',
+        'ท่าซัก', 'ท่าเรือ', 'ท่างิ้ว', 'ท่าไร่', 'นาเคียน', 'นาทราย',
+        'บางจาก', 'ไชยมนตรี', 'มะม่วงสองต้น', 'กำแพงเซา'
+      ];
+      mueangTambons.forEach(t => pushTambon(t, 'เมือง', 'นครศรีธรรมราช', 'local'));
+      (App.NAKHON_AREAS || []).forEach(item => {
+        if (item.tambon) pushTambon(item.tambon, item.amphoe, item.province, 'local');
+      });
+
+      // 3. แขวง/เขต กทม.
+      if (App.BKK_AREAS) {
+        for (const [amphoe, subList] of Object.entries(App.BKK_AREAS)) {
+          for (const t of subList) {
+            pushTambon(`แขวง${t}`, `เขต${amphoe}`, 'กทม.', 'bkk');
+          }
+        }
+      }
+
+      const priority = { history: 3, local: 2, bkk: 1 };
+      results.sort((a, b) =>
+        (priority[b.source] - priority[a.source]) ||
+        (Number(b.exact) - Number(a.exact)) ||
+        (Number(b.starts) - Number(a.starts))
+      );
+
+      const top = results.slice(0, 6);
+      if (!top.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      App.incident._suggestCache = App.incident._suggestCache || {};
+      App.incident._suggestCache[prefix] = top;
+
+      const formatLabel = (it) => {
+        const t = it.tambon.includes('แขวง') ? it.tambon : `ต.${it.tambon}`;
+        const a = it.amphoe.includes('เขต') ? it.amphoe : `อ.${it.amphoe}`;
+        const p = /^(กทม\.?|กรุงเทพ)/.test(it.province) ? it.province : `จ.${it.province}`;
+        return `${t} ${a} ${p}`;
+      };
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between px-1 pb-1 text-[11px] app-muted">
+          <span>📍 แนะนำตำบล/แขวง (แตะเพื่อเติมอัตโนมัติ)</span>
+          <button type="button" onclick="App.incident.hideBkkSuggest()" class="px-1.5 py-0.5 rounded hover:bg-slate-500/20">✕</button>
+        </div>
+        <div class="flex flex-col gap-1">
+          ${top.map((item, idx) => `
+            <button type="button"
+              onmousedown="event.preventDefault()"
+              onclick="App.incident.pickLocalArea('${prefix}', ${idx})"
+              class="w-full text-left px-2.5 py-2 rounded-lg text-xs font-semibold border transition active:scale-[0.99] flex items-center justify-between gap-2 ${item.source === 'history'
+                ? 'border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20'
+                : 'border-amber-500/25 bg-amber-500/10 hover:bg-amber-500/20'}">
+              <span class="truncate">${App.escapeHtml(formatLabel(item))}</span>
+              <span class="text-[10px] shrink-0 px-1.5 py-0.5 rounded ${item.source === 'history' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}">
+                ${item.source === 'history' ? 'คดีเก่า' : item.source === 'bkk' ? 'กทม.' : 'พื้นที่หลัก'}
+              </span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      App.incident.positionSuggestBox(box);
+      box.classList.remove('hidden');
     },
     renderBkkSuggest(prefix, key, val) {
       const box = App.incident.getSuggestBox();
