@@ -132,8 +132,8 @@ const forms = {
   function renderAddressFields(prefix, obj) {
     const fields = [
  { key: 'house', label: prefix === 'location' ? 'สถานที่/บ้านเลขที่' : 'บ้านเลขที่', placeholder: 'เช่น 123/4' },
+     { key: 'soi', label: 'ซ. (ซอย)', placeholder: 'เช่น ท่าวัง 2' },
       { key: 'road', label: 'ถ. (ถนน)', placeholder: 'เช่น ราชดำเนิน' },
-      { key: 'soi', label: 'ซ. (ซอย)', placeholder: 'เช่น ท่าวัง 2' },
       { key: 'moo', label: 'ม. (หมู่ที่)', placeholder: 'เช่น 5' },
       { key: 'tambon', label: 'ต. (ตำบล)', placeholder: 'เช่น ท่าวัง' },
       { key: 'amphoe', label: 'อ. (อำเภอ)', placeholder: 'เมือง', clearDefault: 'เมือง' },
