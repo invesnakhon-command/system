@@ -140,20 +140,23 @@ const forms = {
       { key: 'province', label: 'จ. (จังหวัด)', placeholder: 'นครศรีธรรมราช', clearDefault: 'นครศรีธรรมราช' }
     ];
     return `
-   <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+ <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         ${fields.map((f, idx) => {
           const isDefVal = f.clearDefault && String(obj[f.key] || '').trim() === f.clearDefault;
+          const isBkkField = f.key === 'tambon' || f.key === 'amphoe';
           return `
           <div class="${idx === 6 ? 'col-span-2 sm:col-span-3' : ''} min-w-0">
             <label class="block text-[11px] app-muted mb-1">${f.label}</label>
             <input id="addr-${prefix}-${f.key}" type="text" class="field-input ${isDefVal ? 'addr-default-value' : ''}" value="${App.escapeHtml(obj[f.key])}" placeholder="${f.placeholder}"
               ${f.clearDefault ? `onfocus="if(this.value==='${f.clearDefault}'){this.value='';this.classList.remove('addr-default-value');App.incident.updateAddr('${prefix}','${f.key}','',this);}"` : ''}
               ${f.clearDefault ? `onkeydown="if(event.key==='Enter'){event.preventDefault();this.value='${f.clearDefault}';this.classList.add('addr-default-value');App.incident.updateAddr('${prefix}','${f.key}','${f.clearDefault}',this);}"` : ''}
+              ${isBkkField ? `onblur="setTimeout(()=>App.incident.hideBkkSuggest('${prefix}'),180)"` : ''}
               oninput="App.incident.updateAddr('${prefix}','${f.key}',this.value,this)" />
           </div>
         `;
         }).join('')}
       </div>
+      <div id="bkk-suggest-${prefix}" class="hidden mt-2 rounded-xl border border-amber-500/40 app-surface p-2 space-y-1 shadow-lg"></div>
     `;
   }
 
@@ -866,7 +869,7 @@ let lastSavedNote = null;
         targetEl.classList.toggle('addr-default-value', String(val || '').trim() === defaultMap[key]);
       }
 
-      // เมื่อพิมพ์คำว่า แขวง หรือ เขต ให้เติม กทม. ในช่องจังหวัดอัตโนมัติ
+     // เมื่อพิมพ์คำว่า แขวง หรือ เขต ให้เติม กทม. ในช่องจังหวัดอัตโนมัติ
       if (key === 'tambon' || key === 'amphoe') {
         const isBkk = (addr.tambon || '').includes('แขวง') || (addr.amphoe || '').includes('เขต');
         if (isBkk && addr.province !== 'กทม.') {
@@ -877,9 +880,103 @@ let lastSavedNote = null;
             provEl.classList.remove('addr-default-value');
           }
         }
+        App.incident.renderBkkSuggest(prefix, key, val);
       }
 
       refreshPreviewOnly();
+    },
+    renderBkkSuggest(prefix, key, val) {
+      const box = document.getElementById(`bkk-suggest-${prefix}`);
+      if (!box || !App.BKK_AREAS) return;
+
+      const q = String(val || '').trim().replace(/^(แขวง|เขต|ต\.|อ\.)\s*/g, '');
+      if (q.length < 2) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const matches = [];
+      if (key === 'tambon') {
+        for (const [amphoe, subList] of Object.entries(App.BKK_AREAS)) {
+          for (const tambon of subList) {
+            if (tambon.includes(q)) {
+              matches.push({ tambon, amphoe, exact: tambon === q });
+            }
+          }
+        }
+      } else if (key === 'amphoe') {
+        for (const amphoe of Object.keys(App.BKK_AREAS)) {
+          if (amphoe.includes(q)) {
+            matches.push({ tambon: '', amphoe, exact: amphoe === q });
+          }
+        }
+      }
+
+      matches.sort((a, b) => Number(b.exact) - Number(a.exact));
+      const top = matches.slice(0, 6);
+
+      if (!top.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between px-1 pb-1 text-[11px] app-muted">
+          <span>📍 แนะนำพื้นที่ กทม. (แตะเพื่อเติมอัตโนมัติ)</span>
+          <button type="button" onclick="App.incident.hideBkkSuggest('${prefix}')" class="px-1.5 py-0.5 rounded hover:bg-slate-500/20">✕</button>
+        </div>
+        <div class="flex flex-col gap-1">
+          ${top.map(item => `
+            <button type="button"
+              onclick="App.incident.pickBkkArea('${prefix}','${item.tambon}','${item.amphoe}')"
+              class="w-full text-left px-2.5 py-2 rounded-lg text-xs font-semibold border border-amber-500/25 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.99] transition flex items-center justify-between gap-2">
+              <span class="truncate">${item.tambon ? `แขวง${item.tambon} • เขต${item.amphoe} กทม.` : `เขต${item.amphoe} • กทม.`}</span>
+              <span class="text-[10px] text-amber-400 shrink-0">เลือก</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      box.classList.remove('hidden');
+    },
+    pickBkkArea(prefix, tambon, amphoe) {
+      const f = forms[App.state.activeFolder];
+      const addr = prefix === 'location' ? f.location : f.victim.address;
+
+      if (tambon) {
+        addr.tambon = `แขวง${tambon}`;
+      } else if (addr.tambon && App.BKK_AREAS?.[amphoe]) {
+        const cleanT = addr.tambon.trim().replace(/^(แขวง|ต\.)\s*/g, '');
+        if (App.BKK_AREAS[amphoe].includes(cleanT)) {
+          addr.tambon = `แขวง${cleanT}`;
+        }
+      }
+      addr.amphoe = `เขต${amphoe}`;
+      addr.province = 'กทม.';
+
+      const tEl = document.getElementById(`addr-${prefix}-tambon`);
+      const aEl = document.getElementById(`addr-${prefix}-amphoe`);
+      const pEl = document.getElementById(`addr-${prefix}-province`);
+      if (tEl) tEl.value = addr.tambon || '';
+      if (aEl) {
+        aEl.value = addr.amphoe;
+        aEl.classList.remove('addr-default-value');
+      }
+      if (pEl) {
+        pEl.value = addr.province;
+        pEl.classList.remove('addr-default-value');
+      }
+
+      App.incident.hideBkkSuggest(prefix);
+      refreshPreviewOnly();
+    },
+    hideBkkSuggest(prefix) {
+      const box = document.getElementById(`bkk-suggest-${prefix}`);
+      if (box) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+      }
     },
   updateVictim(key, val) {
       forms[App.state.activeFolder].victim[key] = val;
