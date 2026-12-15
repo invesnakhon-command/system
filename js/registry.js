@@ -212,8 +212,20 @@ let officerMode = 'investigator'; // 'investigator' | 'detective'
             const cleanItem = it.replace(/^\d+\.\s*/, '');
             lines.push(`${i + 1}.${cleanItem}`);
           });
-        } else {
+      } else {
           lines.push(`-`);
+        }
+        if (String(c.type || '').includes('ทำให้เสียทรัพย์') || (c.damagedItems || []).length) {
+          const damaged = (c.damagedItems || []).map(it => String(it || '').trim()).filter(Boolean);
+          lines.push(`💥ทรัพย์สินที่ได้รับความเสียหาย`);
+          if (damaged.length) {
+            damaged.forEach((it, i) => {
+              const cleanDam = it.replace(/^\d+\.\s*/, '');
+              lines.push(`${i + 1}.${cleanDam}`);
+            });
+          } else {
+            lines.push(`-`);
+          }
         }
       } else {
         const injLabel = c.folder === 'อนาจาร'
@@ -929,8 +941,8 @@ function openModal(id, readOnly = false) {
          <div class="sm:col-span-2"><b>🧑 ${c.folder === '231' && c.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}:</b> ${App.escapeHtml(c.victim?.name || '-')} ${c.victim?.phone ? `(โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
          <div class="sm:col-span-2"><b>🏠 ที่อยู่:</b> ${App.escapeHtml(App.formatAddress(c.victim?.address))}</div>
           ${c.folder === '231' && c.is241 ? `<div class="sm:col-span-2"><b>👁️ ผู้พบศพ:</b> ${App.escapeHtml(c.finder?.name || '-')}${c.finder?.age ? ` อายุ ${App.escapeHtml(c.finder.age)} ปี` : ''}${c.finder?.phone ? ` (โทร ${App.escapeHtml(c.finder.phone)})` : ''}${c.finder?.address ? ` • ที่อยู่: ${App.escapeHtml(c.finder.address)}` : ''}</div>` : ''}
-    ${c.folder === '111'
-            ? `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>`
+   ${c.folder === '111'
+            ? `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>${(String(c.type || '').includes('ทำให้เสียทรัพย์') || (c.damagedItems || []).length) ? `<div class="sm:col-span-2"><b>💥 ทรัพย์สินที่ได้รับความเสียหาย:</b> ${App.escapeHtml((c.damagedItems || []).join(', ') || '-')}</div>` : ''}`
             : c.folder === 'อนาจาร'
               ? `<div class="sm:col-span-2"><b>🩹 ได้รับบาดเจ็บ/เสียหาย:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`
               : `<div class="sm:col-span-2"><b>🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'บาดเจ็บ'}:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
@@ -1080,8 +1092,11 @@ return {
    if (c.folder !== '231') {
         if (c.folder === 'อนาจาร') {
           lines.push(`🩹 ได้รับบาดเจ็บ/เสียหาย : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
-        } else {
+      } else {
           lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
+          if (String(c.type || '').includes('ทำให้เสียทรัพย์') || (c.damagedItems || []).length) {
+            lines.push(`💥 ทรัพย์สินที่ได้รับความเสียหาย : ${(c.damagedItems || []).length ? c.damagedItems.join(', ') : '-'}`);
+          }
         }
         lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
       } else {
