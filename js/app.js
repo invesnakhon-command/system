@@ -269,6 +269,124 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
   })();
 
-  // ป้องกันการถ่างนิ้วซูมหน้าจอบน iOS Safari / PWA
+ // ป้องกันการถ่างนิ้วซูมหน้าจอบน iOS Safari / PWA
   document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+
+  // แถบติดตั้งแอปลงหน้าจอโฮม (รองรับ Android, iOS และแจ้งเตือนเมื่อเปิดผ่านแอป LINE)
+  (function setupPwaInstallPrompt() {
+    const banner = document.getElementById('pwa-install-banner');
+    const btn = document.getElementById('pwa-install-btn');
+    const closeBtn = document.getElementById('pwa-install-close');
+    const titleEl = document.getElementById('pwa-install-title');
+    const descEl = document.getElementById('pwa-install-desc');
+    if (!banner || !btn || !closeBtn) return;
+
+    // ซ่อนทันทีหากเปิดใช้งานจากแอปที่ติดตั้งบนหน้าจอโฮมแล้ว
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true
+      || document.referrer.includes('android-app://');
+    if (isStandalone) return;
+
+    try {
+      if (sessionStorage.getItem('pwa_install_dismissed') === '1') return;
+    } catch {}
+
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isInApp = /Line\/|FBAN|FBAV|Instagram/i.test(ua);
+    if (!isIOS && !isAndroid) return;
+
+    const hideBanner = (remember = false) => {
+      banner.classList.add('hidden');
+      if (remember) {
+        try { sessionStorage.setItem('pwa_install_dismissed', '1'); } catch {}
+      }
+    };
+
+    closeBtn.addEventListener('click', () => hideBanner(true));
+
+    // กรณีที่ 1: เปิดลิงก์ผ่านแอป LINE / Facebook / IG
+    if (isInApp) {
+      if (titleEl) titleEl.textContent = 'เปิดในเบราว์เซอร์เพื่อติดตั้งแอป';
+      if (descEl) descEl.textContent = 'เบราว์เซอร์ในแชทยังไม่รองรับการติดตั้งโดยตรง';
+      btn.textContent = 'วิธีเปิด';
+      banner.classList.remove('hidden');
+
+      btn.addEventListener('click', () => {
+        const browserName = isIOS ? 'Safari' : 'Chrome';
+        const html = `
+          <div class="space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs leading-relaxed">
+              ขณะนี้เปิดเว็บผ่านเบราว์เซอร์ในแอปแชท กรุณาเปิดผ่าน <b>${browserName}</b> ก่อน จึงจะสามารถติดตั้งลงหน้าจอโฮมได้
+            </div>
+            <ol class="list-decimal list-inside space-y-2 text-xs leading-relaxed">
+              <li>แตะปุ่มเมนู <b>⋮</b> หรือไอคอน <b>แชร์ (Share)</b> ที่มุมขวาบน/ล่างของหน้าจอ</li>
+              <li>เลือก <b>"เปิดด้วยเบราว์เซอร์เริ่มต้น"</b> (${browserName})</li>
+              <li>เมื่อหน้าเว็บเปิดขึ้นใน ${browserName} ให้กดปุ่ม <b>📲 ติดตั้งแอป</b> ด้านบนได้เลย</li>
+            </ol>
+            <button type="button" onclick="navigator.clipboard.writeText(location.href).then(()=>App.showToast('คัดลอกลิงก์แล้ว นำไปวางใน ${browserName} ได้เลย')).catch(()=>App.showToast('ไม่สามารถคัดลอกลิงก์ได้','error'))"
+              class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+              📋 คัดลอกลิงก์เว็บ
+            </button>
+          </div>
+        `;
+        App.openModal('วิธีเปิดเพื่อติดตั้งแอป', html);
+      });
+      return;
+    }
+
+    // กรณีที่ 2: iPhone / iPad (iOS)
+    if (isIOS) {
+      banner.classList.remove('hidden');
+      btn.addEventListener('click', () => {
+        const html = `
+          <div class="space-y-3 text-sm">
+            <p class="text-xs app-muted">ติดตั้งระบบศูนย์รับแจ้งเหตุไว้บนหน้าจอโฮม iPhone / iPad เพื่อเปิดใช้งานแบบเต็มจอได้ทันทีใน 2 ขั้นตอน:</p>
+            <div class="space-y-2 text-xs">
+              <div class="p-3 rounded-xl border app-border flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center shrink-0">1</span>
+                <div class="leading-relaxed">แตะปุ่ม <b>แชร์ (Share)</b> รูปสี่เหลี่ยมมีลูกศรชี้ขึ้น <span class="px-1.5 py-0.5 rounded bg-slate-500/20 font-bold">⬆️</span> ที่แถบด้านล่างของ Safari</div>
+              </div>
+              <div class="p-3 rounded-xl border app-border flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center shrink-0">2</span>
+                <div class="leading-relaxed">เลื่อนลงแล้วแตะ <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</b> จากนั้นกด <b>เพิ่ม</b> มุมขวาบน</div>
+              </div>
+            </div>
+            <button type="button" onclick="App.closeModal()"
+              class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+              เข้าใจแล้ว
+            </button>
+          </div>
+        `;
+        App.openModal('ติดตั้งแอปบน iPhone / iPad', html);
+      });
+      return;
+    }
+
+    // กรณีที่ 3: Android (Chrome / Brave / Edge) — กดแล้วเด้งหน้าต่างติดตั้งทันที
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      banner.classList.remove('hidden');
+    });
+
+    btn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (outcome === 'accepted') {
+        hideBanner(false);
+        App.showToast('กำลังติดตั้งแอปลงหน้าจอโฮม...');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      hideBanner(false);
+      App.showToast('ติดตั้งแอปลงหน้าจอโฮมเรียบร้อยแล้ว');
+    });
+  })();
 });
