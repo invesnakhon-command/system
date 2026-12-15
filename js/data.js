@@ -419,6 +419,7 @@ App.saveCurrentUser = function () {
 
 App.syncUser = function (userObj) {
   App.saveUsers();
+  return App.apiPost({ action: 'upsertUser', data: userObj });
 };
 window.App = window.App || {};
 App.BKK_AREAS = {
