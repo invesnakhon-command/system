@@ -4,8 +4,8 @@ App.STORAGE_KEYS = {
   CASES: 'police_nst_cases_v2',
   SUSPECTS: 'police_nst_suspects_v2',
   REPORTS: 'police_nst_reports_v1',
-  USERS: 'police_nst_users_v1',
-  CURRENT_USER: 'police_nst_current_user_v1',
+  USERS: 'police_nst_users_v2',
+  CURRENT_USER: 'police_nst_current_user_v2',
   THEME: 'police_theme_mode'
 };
 
