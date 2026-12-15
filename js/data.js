@@ -4,6 +4,8 @@ App.STORAGE_KEYS = {
   CASES: 'police_nst_cases_v2',
   SUSPECTS: 'police_nst_suspects_v2',
   REPORTS: 'police_nst_reports_v1',
+  USERS: 'police_nst_users_v1',
+  CURRENT_USER: 'police_nst_current_user_v1',
   THEME: 'police_theme_mode'
 };
 
@@ -11,6 +13,8 @@ App.state = {
   cases: [],
   suspects: [],
   reports: [],
+  users: [],
+  currentUser: null,
   activeTab: 'incident',
   activeFolder: '111',
   theme: 'dark',
@@ -270,13 +274,28 @@ App.loadData = function () {
   }
 
   try {
+    const rawUsers = localStorage.getItem(App.STORAGE_KEYS.USERS);
+    const parsedUsers = rawUsers ? JSON.parse(rawUsers) : null;
+    App.state.users = Array.isArray(parsedUsers) ? parsedUsers : [];
+  } catch {
+    App.state.users = [];
+  }
+
+  try {
+    const rawCur = localStorage.getItem(App.STORAGE_KEYS.CURRENT_USER);
+    const parsedCur = rawCur ? JSON.parse(rawCur) : null;
+    App.state.currentUser = parsedCur && parsedCur.username ? parsedCur : null;
+  } catch {
+    App.state.currentUser = null;
+  }
+
+  try {
     const savedTheme = localStorage.getItem(App.STORAGE_KEYS.THEME);
     App.state.theme = savedTheme === 'light' ? 'light' : 'dark';
   } catch {
     App.state.theme = 'dark';
   }
 };
-
 App.saveReports = function () {
   try {
     localStorage.setItem(App.STORAGE_KEYS.REPORTS, JSON.stringify(App.state.reports));
@@ -332,9 +351,13 @@ App.syncFromSheet = async function (silent = false) {
       App.state.cases = json.cases;
       App.saveCases();
     }
-    if (Array.isArray(json.suspects) && json.suspects.length > 0) {
+  if (Array.isArray(json.suspects) && json.suspects.length > 0) {
       App.state.suspects = json.suspects;
       App.saveSuspects();
+    }
+    if (Array.isArray(json.users) && json.users.length > 0) {
+      App.state.users = json.users;
+      App.saveUsers();
     }
 
     App.updateTotalBadge();
@@ -374,6 +397,29 @@ App.syncReport = function (reportObj) {
 
 App.removeReportFromSheet = function (id) {
   App.saveReports();
+};
+
+App.saveUsers = function () {
+  try {
+    localStorage.setItem(App.STORAGE_KEYS.USERS, JSON.stringify(App.state.users));
+  } catch (e) {
+    App.showToast('บันทึกข้อมูลผู้ใช้ไม่สำเร็จ', 'error');
+  }
+};
+
+App.saveCurrentUser = function () {
+  try {
+    if (App.state.currentUser) {
+      localStorage.setItem(App.STORAGE_KEYS.CURRENT_USER, JSON.stringify(App.state.currentUser));
+    } else {
+      localStorage.removeItem(App.STORAGE_KEYS.CURRENT_USER);
+    }
+  } catch {}
+};
+
+App.syncUser = function (userObj) {
+  App.saveUsers();
+  return App.apiPost({ action: 'upsertUser', data: userObj });
 };
 window.App = window.App || {};
 App.BKK_AREAS = {
