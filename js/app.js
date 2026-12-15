@@ -100,6 +100,12 @@ App.closeModal = function () {
   document.getElementById('app-modal').classList.add('hidden');
 };
 
+App._deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  App._deferredInstallPrompt = e;
+});
+
 document.addEventListener('DOMContentLoaded', () => {
   App.loadData();
   App.applyTheme(App.state.theme);
@@ -306,37 +312,73 @@ document.addEventListener('DOMContentLoaded', () => {
 
     closeBtn.addEventListener('click', () => hideBanner(true));
 
-    // กรณีที่ 1: เปิดลิงก์ผ่านแอป LINE / Facebook / IG
+  // กรณีที่ 1: เปิดลิงก์ผ่านแอป LINE / Facebook / IG -> แสดงปุ่มเปิดเบราว์เซอร์
     if (isInApp) {
+      const isLine = /Line\//i.test(ua);
+      const browserName = isIOS ? 'Safari' : 'เบราว์เซอร์เริ่มต้น';
       if (titleEl) titleEl.textContent = 'เปิดในเบราว์เซอร์เพื่อติดตั้งแอป';
-      if (descEl) descEl.textContent = 'เบราว์เซอร์ในแชทยังไม่รองรับการติดตั้งโดยตรง';
-      btn.textContent = 'วิธีเปิด';
+      if (descEl) descEl.textContent = `แตะปุ่มเพื่อเปิดใน ${browserName}`;
+      btn.textContent = '🌐 เปิดเบราว์เซอร์';
       banner.classList.remove('hidden');
 
-      btn.addEventListener('click', () => {
-        const browserName = isIOS ? 'Safari' : 'Chrome';
+      const showFallbackModal = () => {
         const html = `
           <div class="space-y-3 text-sm">
             <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs leading-relaxed">
-              ขณะนี้เปิดเว็บผ่านเบราว์เซอร์ในแอปแชท กรุณาเปิดผ่าน <b>${browserName}</b> ก่อน จึงจะสามารถติดตั้งลงหน้าจอโฮมได้
+              หากเบราว์เซอร์ไม่เปิดอัตโนมัติ กรุณาเปิดผ่าน <b>${isIOS ? 'Safari' : 'Chrome'}</b> ตามขั้นตอนนี้เพื่อติดตั้งแอป:
             </div>
             <ol class="list-decimal list-inside space-y-2 text-xs leading-relaxed">
               <li>แตะปุ่มเมนู <b>⋮</b> หรือไอคอน <b>แชร์ (Share)</b> ที่มุมขวาบน/ล่างของหน้าจอ</li>
-              <li>เลือก <b>"เปิดด้วยเบราว์เซอร์เริ่มต้น"</b> (${browserName})</li>
-              <li>เมื่อหน้าเว็บเปิดขึ้นใน ${browserName} ให้กดปุ่ม <b>📲 ติดตั้งแอป</b> ด้านบนได้เลย</li>
+              <li>เลือก <b>"เปิดด้วยเบราว์เซอร์เริ่มต้น"</b> (${isIOS ? 'Safari' : 'Chrome'})</li>
+              <li>เมื่อเปิดในเบราว์เซอร์แล้ว แตะปุ่ม <b>📲 ติดตั้งแอป</b> ด้านบนได้เลย</li>
             </ol>
-            <button type="button" onclick="navigator.clipboard.writeText(location.href).then(()=>App.showToast('คัดลอกลิงก์แล้ว นำไปวางใน ${browserName} ได้เลย')).catch(()=>App.showToast('ไม่สามารถคัดลอกลิงก์ได้','error'))"
+            <button type="button" onclick="navigator.clipboard.writeText(location.href.replace(/[?&]openExternalBrowser=1/g,'')).then(()=>App.showToast('คัดลอกลิงก์แล้ว นำไปวางในเบราว์เซอร์ได้เลย')).catch(()=>App.showToast('ไม่สามารถคัดลอกลิงก์ได้','error'))"
               class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
               📋 คัดลอกลิงก์เว็บ
             </button>
           </div>
         `;
-        App.openModal('วิธีเปิดเพื่อติดตั้งแอป', html);
+        App.openModal('เปิดในเบราว์เซอร์เพื่อติดตั้งแอป', html);
+      };
+
+      btn.addEventListener('click', () => {
+        if (isLine) {
+          const url = new URL(window.location.href);
+          url.searchParams.set('openExternalBrowser', '1');
+          window.location.href = url.toString();
+          setTimeout(() => {
+            if (!document.hidden) showFallbackModal();
+          }, 1200);
+          return;
+        }
+        if (isAndroid) {
+          const cleanUrl = window.location.href.replace(/^https?:\/\//i, '');
+          window.location.href = `intent://${cleanUrl}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
+          setTimeout(() => {
+            if (!document.hidden) showFallbackModal();
+          }, 1200);
+          return;
+        }
+        showFallbackModal();
       });
       return;
     }
 
-    // กรณีที่ 2: iPhone / iPad (iOS)
+    // ล้างพารามิเตอร์ openExternalBrowser ออกจากแถบ URL เมื่อเปิดในเบราว์เซอร์หลักแล้ว
+    try {
+      const curUrl = new URL(window.location.href);
+      if (curUrl.searchParams.has('openExternalBrowser')) {
+        curUrl.searchParams.delete('openExternalBrowser');
+        window.history.replaceState({}, '', curUrl.toString());
+      }
+    } catch {}
+
+    // เปลี่ยนข้อความแถบเป็นโหมดติดตั้งแอป
+    if (titleEl) titleEl.textContent = 'ติดตั้งแอปลงหน้าจอโฮม';
+    if (descEl) descEl.textContent = 'เปิดใช้งานเร็วขึ้นแบบเต็มจอ';
+    btn.textContent = '📲 ติดตั้งแอป';
+
+    // กรณีที่ 2: iPhone / iPad (Safari)
     if (isIOS) {
       banner.classList.remove('hidden');
       btn.addEventListener('click', () => {
@@ -365,18 +407,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // กรณีที่ 3: Android (Chrome / Brave / Edge) — กดแล้วเด้งหน้าต่างติดตั้งทันที
-    let deferredPrompt = null;
+    const showAndroidBanner = () => {
+      if (App._deferredInstallPrompt) banner.classList.remove('hidden');
+    };
+    showAndroidBanner();
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
-      deferredPrompt = e;
-      banner.classList.remove('hidden');
+      App._deferredInstallPrompt = e;
+      showAndroidBanner();
     });
 
     btn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      deferredPrompt = null;
+      const promptEvt = App._deferredInstallPrompt;
+      if (!promptEvt) return;
+      promptEvt.prompt();
+      const { outcome } = await promptEvt.userChoice;
+      App._deferredInstallPrompt = null;
       if (outcome === 'accepted') {
         hideBanner(false);
         App.showToast('กำลังติดตั้งแอปลงหน้าจอโฮม...');
@@ -384,7 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.addEventListener('appinstalled', () => {
-      deferredPrompt = null;
+      App._deferredInstallPrompt = null;
       hideBanner(false);
       App.showToast('ติดตั้งแอปลงหน้าจอโฮมเรียบร้อยแล้ว');
     });
