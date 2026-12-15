@@ -183,8 +183,27 @@
       </div>
     </header>
 
-    <!-- Tab Sections -->
+  <!-- Tab Sections -->
     <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-4">
+      <!-- แถบติดตั้งแอปลงหน้าจอโฮม (แสดงเฉพาะบนมือถือที่ยังไม่ได้ติดตั้ง) -->
+      <div id="pwa-install-banner" class="hidden mb-3 p-3 rounded-2xl border border-amber-500/40 app-surface shadow-md flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="./app-icon.png?v=2" alt="ไอคอนแอป" class="w-10 h-10 rounded-xl border app-border shrink-0 object-cover" />
+          <div class="min-w-0">
+            <div id="pwa-install-title" class="font-bold text-xs sm:text-sm truncate">ติดตั้งแอปลงหน้าจอโฮม</div>
+            <div id="pwa-install-desc" class="text-[11px] app-muted truncate">เปิดใช้งานเร็วขึ้นแบบเต็มจอ</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="pwa-install-btn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs whitespace-nowrap shadow-sm active:scale-95 transition">
+            📲 ติดตั้งแอป
+          </button>
+          <button id="pwa-install-close" type="button" aria-label="ปิดแถบติดตั้ง" class="w-7 h-7 rounded-lg app-muted hover:bg-slate-500/20 flex items-center justify-center text-xs font-bold">
+            ✕
+          </button>
+        </div>
+      </div>
+
  <!-- แบนเนอร์ปกเว็บ -->
       <div class="mb-4 rounded-2xl overflow-hidden border app-border app-surface shadow-md">
         <img
