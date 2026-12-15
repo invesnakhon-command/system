@@ -355,8 +355,31 @@ App.syncFromSheet = async function (silent = false) {
       App.state.suspects = json.suspects;
       App.saveSuspects();
     }
-    if (Array.isArray(json.users) && json.users.length > 0) {
-      App.state.users = json.users;
+   const localUsers = Array.isArray(App.state.users) ? App.state.users : [];
+    const sheetUsers = Array.isArray(json.users) ? json.users : [];
+    const cur = App.state.currentUser;
+
+    // ใช้รายชื่อจากชีตเป็นหลัก และถ้าบัญชีที่ล็อกอินค้างไว้ในเครื่องยังไม่อยู่ในชีต ให้ซิงค์ขึ้นอัตโนมัติทันที
+    const mergedUsers = sheetUsers.length > 0 ? [...sheetUsers] : [...localUsers];
+    if (cur && cur.username) {
+      const curKey = String(cur.username).trim();
+      const existsInSheet = sheetUsers.some(u => String(u.username).trim() === curKey);
+      if (!existsInSheet) {
+        const localRec = localUsers.find(u => String(u.username).trim() === curKey) || {
+          id: 'usr-' + curKey,
+          username: curKey,
+          fullName: cur.fullName || '',
+          pinHash: '',
+          createdAt: new Date().toISOString()
+        };
+        if (!mergedUsers.some(u => String(u.username).trim() === curKey)) {
+          mergedUsers.push(localRec);
+        }
+        App.apiPost({ action: 'upsertUser', data: localRec });
+      }
+    }
+    if (mergedUsers.length > 0) {
+      App.state.users = mergedUsers;
       App.saveUsers();
     }
 
