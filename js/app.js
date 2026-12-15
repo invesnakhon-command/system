@@ -90,13 +90,22 @@ if (tabName === 'dashboard') App.dashboard.render();
     document.body.scrollTop = 0;
   }, 10);
 };
-App.openModal = function (title, html) {
+App._modalLocked = false;
+
+App.openModal = function (title, html, locked = false) {
+  App._modalLocked = !!locked;
   document.getElementById('modal-title').textContent = title;
   document.getElementById('modal-body').innerHTML = html;
+  const closeBtn = document.querySelector('#app-modal button[onclick="App.closeModal()"]');
+  if (closeBtn) closeBtn.classList.toggle('hidden', App._modalLocked);
   document.getElementById('app-modal').classList.remove('hidden');
 };
 
-App.closeModal = function () {
+App.closeModal = function (force = false) {
+  if (App._modalLocked && !force) return;
+  App._modalLocked = false;
+  const closeBtn = document.querySelector('#app-modal button[onclick="App.closeModal()"]');
+  if (closeBtn) closeBtn.classList.remove('hidden');
   document.getElementById('app-modal').classList.add('hidden');
 };
 
@@ -127,7 +136,7 @@ App.auth = (function () {
     }
   }
 
-  function openModal(mode = 'register') {
+ function openModal(mode = 'register', locked = false) {
     const u = App.state.currentUser;
     if (u && u.username) {
       const html = `
@@ -155,15 +164,21 @@ App.auth = (function () {
       return;
     }
 
-    const isReg = mode !== 'login';
+  const isReg = mode !== 'login';
+    const lockArg = locked ? 'true' : 'false';
     const html = `
       <div class="space-y-3 text-sm">
+        ${locked ? `
+          <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs font-bold text-amber-400 text-center">
+            🔒 กรุณาลงทะเบียนหรือเข้าสู่ระบบก่อนเริ่มใช้งาน
+          </div>
+        ` : ''}
         <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl border app-border bg-black/20">
-          <button type="button" onclick="App.auth.openModal('register')"
+          <button type="button" onclick="App.auth.openModal('register', ${lockArg})"
             class="py-2 rounded-lg text-xs font-bold transition ${isReg ? 'bg-amber-500 text-slate-950 shadow' : 'app-muted'}">
             📝 ลงทะเบียนใหม่
           </button>
-          <button type="button" onclick="App.auth.openModal('login')"
+          <button type="button" onclick="App.auth.openModal('login', ${lockArg})"
             class="py-2 rounded-lg text-xs font-bold transition ${!isReg ? 'bg-amber-500 text-slate-950 shadow' : 'app-muted'}">
             🔐 เข้าสู่ระบบ
           </button>
@@ -232,7 +247,7 @@ App.auth = (function () {
         `}
       </div>
     `;
-    App.openModal(isReg ? 'ลงทะเบียนผู้ใช้งาน' : 'เข้าสู่ระบบ', html);
+   App.openModal(isReg ? 'ลงทะเบียนผู้ใช้งาน' : 'เข้าสู่ระบบ', html, locked);
   }
 
   function updateUserPreview(val) {
@@ -252,9 +267,9 @@ App.auth = (function () {
     if (pin !== pin2) return App.showToast('รหัสผ่านทั้ง 2 ช่องไม่ตรงกัน', 'error');
 
     const exists = (App.state.users || []).some(u => String(u.username) === username);
-    if (exists) {
+   if (exists) {
       App.showToast(`User ${username} ลงทะเบียนไว้แล้ว กรุณาเข้าสู่ระบบ`, 'error');
-      openModal('login');
+      openModal('login', App._modalLocked);
       const uEl = document.getElementById('auth-login-user');
       if (uEl) uEl.value = username;
       return;
@@ -272,10 +287,10 @@ App.auth = (function () {
     App.state.users.push(userObj);
     App.syncUser(userObj);
 
-    App.state.currentUser = { username, fullName };
+   App.state.currentUser = { username, fullName };
     App.saveCurrentUser();
     updateHeaderButton();
-    App.closeModal();
+    App.closeModal(true);
     App.showToast(`ลงทะเบียนสำเร็จ เข้าสู่ระบบด้วย User ${username} แล้ว`);
   }
 
@@ -293,10 +308,10 @@ App.auth = (function () {
       return App.showToast('รหัสผ่าน 4 หลักไม่ถูกต้อง', 'error');
     }
 
-    App.state.currentUser = { username: found.username, fullName: found.fullName };
+App.state.currentUser = { username: found.username, fullName: found.fullName };
     App.saveCurrentUser();
     updateHeaderButton();
-    App.closeModal();
+    App.closeModal(true);
     App.showToast(`ยินดีต้อนรับ ${found.fullName}`);
   }
 
@@ -304,8 +319,9 @@ App.auth = (function () {
     App.state.currentUser = null;
     App.saveCurrentUser();
     updateHeaderButton();
-    App.closeModal();
+    App.closeModal(true);
     App.showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+    openModal('login', true);
   }
 
   return { openModal, updateHeaderButton, updateUserPreview, register, login, logout };
@@ -323,6 +339,12 @@ document.addEventListener('DOMContentLoaded', () => {
   App.applyTheme(App.state.theme);
   App.switchTab('incident');
   App.syncFromSheet(true);
+
+  // เด้งหน้าลงทะเบียนทันทีหากยังไม่ได้ลงทะเบียน (ข้ามเฉพาะตอนเปิดในแชท LINE เพื่อให้กดปุ่มเปิดเบราว์เซอร์ได้ก่อน)
+  const isInAppBrowser = /Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent || '');
+  if (!App.state.currentUser && !isInAppBrowser) {
+    App.auth.openModal('register', true);
+  }
 
 // ปิด Modal เมื่อคลิกพื้นหลัง
   document.getElementById('app-modal').addEventListener('click', e => {
