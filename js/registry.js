@@ -83,8 +83,17 @@ let officerMode = 'investigator'; // 'investigator' | 'detective'
     };
   }
 
-  function getSquadFromReport(reportDate, reportTime) {
+function getSquadFromReport(reportDate, reportTime) {
     return getDutyInfoFromReport(reportDate, reportTime).squad;
+  }
+
+  function formatIncidentPeriod(c) {
+    const startDate = App.formatThaiDate ? App.formatThaiDate(c.incidentDate, true) : (c.incidentDate || '-');
+    const startText = `${startDate}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''}`;
+    const endParts = [];
+    if (c.incidentEndDate) endParts.push(App.formatThaiDate ? App.formatThaiDate(c.incidentEndDate, true) : c.incidentEndDate);
+    if (c.incidentEndTime) endParts.push(`เวลา ${c.incidentEndTime} น.`);
+    return endParts.length ? `${startText} ถึง ${endParts.join(' ')}` : startText;
   }
 
   function getCasesBySquad(squadId) {
@@ -186,8 +195,8 @@ let officerMode = 'investigator'; // 'investigator' | 'detective'
       }
 
       lines.push(`      ⛔${idx + 1}.${titleText}`);
-      lines.push(`⏰รับแจ้งเหตุ วันที่ ${repDate}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`);
-      lines.push(`📆เหตุเกิด วันที่ ${incDate}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''}`);
+     lines.push(`⏰รับแจ้งเหตุ วันที่ ${repDate}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`);
+      lines.push(`📆เหตุเกิด วันที่ ${formatIncidentPeriod(c)}`);
       lines.push(`🛡️สถานที่เกิดเหตุ ${App.formatAddress ? App.formatAddress(c.location) : '-'}`);
       lines.push(`👱‍♂️${victimLabel} ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${victimAddr && victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
       if (c.victim?.phone && c.victim.phone.trim()) {
@@ -936,7 +945,7 @@ function openModal(id, readOnly = false) {
           <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : c.folder === '231' ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">แฟ้มเหตุ ${c.folder} : ${App.escapeHtml(c.type)}</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs p-3 rounded-xl border app-border">
-          <div><b>⏰ เหตุเกิด:</b> ${App.formatThaiDate(c.incidentDate, true)} ${c.incidentTime || '-'} น.</div>
+        <div><b>⏰ เหตุเกิด:</b> ${App.escapeHtml(formatIncidentPeriod(c))}</div>
           <div><b>🚨 รับแจ้ง:</b> ${App.formatThaiDate(c.reportDate, true)} ${c.reportTime || '-'} น.</div>
           <div class="sm:col-span-2"><b>🎯 สถานที่:</b> ${App.escapeHtml(App.formatAddress(c.location))}</div>
           <div><b>👮 พงส.:</b> ${App.escapeHtml(c.investigator || '-')}</div>
@@ -1079,8 +1088,8 @@ return {
       const c = App.state.cases.find(x => x.id === id);
       if (!c) return;
       const lines = [
-        `⛔ ${c.folder !== '231' ? 'เหตุ' : (c.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย')} : ${c.type || '-'}`,
-        `⏰ เหตุเกิด : ${App.formatThaiDate(c.incidentDate, true)}${c.incidentTime ? ` เวลา ${c.incidentTime} น.` : ''}`,
+      `⛔ ${c.folder !== '231' ? 'เหตุ' : (c.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย')} : ${c.type || '-'}`,
+        `⏰ เหตุเกิด : ${formatIncidentPeriod(c)}`,
         `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`,
     `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
         `👮 พงส. : ${c.investigator || '-'}`,
