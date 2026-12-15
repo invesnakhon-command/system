@@ -97,9 +97,12 @@ function stripRank(str) {
       savedId: null,
       isSaved: false,
       is241: false,
-      type: '',
+     type: '',
       incidentDate: today,
       incidentTime: '',
+      isContinuousTime: false,
+      incidentEndDate: '',
+      incidentEndTime: '',
       reportDate: today,
       reportTime: now,
       location: { house: '', road: '', soi: '', moo: '', tambon: '', amphoe: 'เมือง', province: 'นครศรีธรรมราช' },
@@ -168,7 +171,12 @@ function buildLinePreview(folder) {
     } else {
       lines.push(`⛔ ${f.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย'} : ${f.type || '-'}`);
     }
-    lines.push(`⏰ เหตุเกิด : ${f.incidentDate ? App.formatThaiDate(f.incidentDate, true) : '-'} ${f.incidentTime ? 'เวลา ' + f.incidentTime + ' น.' : ''}`.trim());
+  const incStart = `${f.incidentDate ? App.formatThaiDate(f.incidentDate, true) : '-'}${f.incidentTime ? ' เวลา ' + f.incidentTime + ' น.' : ''}`;
+    const incEndParts = [];
+    if (f.incidentEndDate) incEndParts.push(App.formatThaiDate(f.incidentEndDate, true));
+    if (f.incidentEndTime) incEndParts.push(`เวลา ${f.incidentEndTime} น.`);
+    const incEnd = f.isContinuousTime && incEndParts.length ? ` ถึง ${incEndParts.join(' ')}` : '';
+    lines.push(`⏰ เหตุเกิด : ${incStart}${incEnd}`.trim());
     lines.push(`🚨 รับแจ้ง : ${f.reportDate ? App.formatThaiDate(f.reportDate, true) : '-'} ${f.reportTime ? 'เวลา ' + f.reportTime + ' น.' : ''}`.trim());
   lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
     lines.push(`👮 พงส. : ${f.investigator || '-'}`);
@@ -315,10 +323,16 @@ function render() {
             </div>
          <!-- 2. วันเวลาเกิดเหตุ & รับแจ้ง -->
             <div class="tone-light ${accent} space-y-3">
-              <div>
+             <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <label class="font-bold text-sm">⏰ เหตุเกิด <span class="text-red-400">*</span></label>
-                  <button type="button" onclick="App.incident.setNow('incident')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">เวลาปัจจุบัน</button>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="App.incident.toggleContinuousTime()"
+                      class="px-2.5 py-1 rounded-lg text-xs font-semibold border whitespace-nowrap transition ${f.isContinuousTime ? 'bg-sky-500 text-slate-950 border-sky-500 font-bold' : 'bg-sky-500/15 text-sky-400 border-sky-500/40 hover:bg-sky-500/25'}">
+                      ${f.isContinuousTime ? '✓ เวลาต่อเนื่อง' : '+ เวลาต่อเนื่อง'}
+                    </button>
+                    <button type="button" onclick="App.incident.setNow('incident')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap">เวลาปัจจุบัน</button>
+                  </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <input type="date" class="field-input" value="${f.incidentDate}" oninput="App.incident.updateField('incidentDate', this.value)" />
@@ -326,6 +340,20 @@ function render() {
                     ? `<input type="text" inputmode="numeric" maxlength="5" class="field-input h-10" value="${App.escapeHtml(f.incidentTime)}" placeholder="เช่น 18:54" oninput="App.incident.onTimeTextInput('incidentTime', this)" onblur="App.incident.onTimeTextBlur('incidentTime', this)" />`
                     : `<input type="time" class="field-input" value="${f.incidentTime}" oninput="App.incident.updateField('incidentTime', this.value)" />`}
                 </div>
+                ${f.isContinuousTime ? `
+                  <div class="mt-2.5 pt-2.5 border-t app-border">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <span class="text-xs font-bold text-sky-400">ถึงวันที่ / เวลา</span>
+                      <button type="button" onclick="App.incident.setNow('incidentEnd')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/35 whitespace-nowrap shrink-0">เวลาปัจจุบัน</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <input type="date" class="field-input" value="${f.incidentEndDate || ''}" oninput="App.incident.updateField('incidentEndDate', this.value)" />
+                      ${isAndroid
+                        ? `<input type="text" inputmode="numeric" maxlength="5" class="field-input h-10" value="${App.escapeHtml(f.incidentEndTime || '')}" placeholder="เช่น 09:00" oninput="App.incident.onTimeTextInput('incidentEndTime', this)" onblur="App.incident.onTimeTextBlur('incidentEndTime', this)" />`
+                        : `<input type="time" class="field-input" value="${f.incidentEndTime || ''}" oninput="App.incident.updateField('incidentEndTime', this.value)" />`}
+                    </div>
+                  </div>
+                ` : ''}
               </div>
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -909,10 +937,19 @@ updateField(key, val) {
       f.isSaved = false;
       render();
     },
-    setNow(kind) {
+   setNow(kind) {
       const f = forms[App.state.activeFolder];
       f[kind + 'Date'] = App.getTodayIso();
       f[kind + 'Time'] = App.getNowTime();
+      f.isSaved = false;
+      render();
+    },
+    toggleContinuousTime() {
+      const f = forms[App.state.activeFolder];
+      f.isContinuousTime = !f.isContinuousTime;
+      if (f.isContinuousTime && !f.incidentEndDate) {
+        f.incidentEndDate = App.getTodayIso();
+      }
       f.isSaved = false;
       render();
     },
@@ -1442,8 +1479,11 @@ updateField(key, val) {
         is241: folder === '231' ? !!f.is241 : false,
         type: f.type.trim(),
         status: 'อยู่ระหว่างสืบสวน',
-        incidentDate: f.incidentDate,
+       incidentDate: f.incidentDate,
         incidentTime: f.incidentTime,
+        isContinuousTime: !!f.isContinuousTime,
+        incidentEndDate: f.isContinuousTime ? (f.incidentEndDate || '') : '',
+        incidentEndTime: f.isContinuousTime ? (f.incidentEndTime || '') : '',
         reportDate: f.reportDate,
         reportTime: f.reportTime,
         location: structuredClone(f.location),
@@ -1526,8 +1566,11 @@ updateField(key, val) {
         isSaved: true,
         is241: !!c.is241,
         type: c.type || '',
-        incidentDate: c.incidentDate || '',
+       incidentDate: c.incidentDate || '',
         incidentTime: c.incidentTime || '',
+        isContinuousTime: !!(c.isContinuousTime || c.incidentEndDate || c.incidentEndTime),
+        incidentEndDate: c.incidentEndDate || '',
+        incidentEndTime: c.incidentEndTime || '',
         reportDate: c.reportDate || '',
         reportTime: c.reportTime || '',
         location: parseObj(c.location, base.location),
