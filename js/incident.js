@@ -190,10 +190,13 @@ function buildLinePreview(folder) {
         if (validInj.length) validInj.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
         else lines.push('   -');
   } else {
-        const validItems = f.items.map(s => s.trim()).filter(Boolean);
-        lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
-        if (validItems.length) validItems.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
-        else lines.push('-');
+        const isOnlyDamaged = String(f.type || '').trim() === 'ทำให้เสียทรัพย์';
+        if (!isOnlyDamaged) {
+          const validItems = f.items.map(s => s.trim()).filter(Boolean);
+          lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
+          if (validItems.length) validItems.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
+          else lines.push('-');
+        }
         if (String(f.type || '').includes('ทำให้เสียทรัพย์')) {
           const validDamaged = (f.damagedItems || []).map(s => s.trim()).filter(Boolean);
           lines.push(`💥 ทรัพย์สินที่ได้รับความเสียหาย :`);
@@ -266,8 +269,9 @@ function render() {
       : is231
         ? ['ด้วยอาวุธมีด', 'ด้วยอาวุธปืน', 'ด้วยของแข็ง']
         : ['กระทำอนาจาร', 'อนาจารในที่สาธารณะ', 'ลวนลาม', 'คุกคามทางเพศ'];
-    const typeParts = String(f.type || '').split(',').map(s => s.trim()).filter(Boolean);
+  const typeParts = String(f.type || '').split(',').map(s => s.trim()).filter(Boolean);
     const hasDamagedType = is111 && String(f.type || '').includes('ทำให้เสียทรัพย์');
+    const isOnlyDamagedType = is111 && String(f.type || '').trim() === 'ทำให้เสียทรัพย์';
 
     container.innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -427,21 +431,23 @@ function render() {
                     </div>
                   `).join('')}
                 </div>
-              ` : `
+            ` : `
                 <div class="tone-light ${accent} space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
-                    <button type="button" onclick="App.incident.addRow('items')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
-                  </div>
-                 ${f.items.map((item, i) => `
-                    <div class="flex items-center gap-2 min-w-0">
-                      <span class="text-xs font-bold text-amber-400 w-5 shrink-0">${i + 1}.</span>
-                      <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ ${i + 1}..." oninput="App.incident.updateArray('items', ${i}, this.value)" />
-                      ${f.items.length > 1 ? `<button type="button" onclick="App.incident.removeRow('items', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                  <div id="lost-items-box" class="space-y-2 ${isOnlyDamagedType ? 'hidden' : ''}">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
+                      <button type="button" onclick="App.incident.addRow('items')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
                     </div>
-                  `).join('')}
+                    ${f.items.map((item, i) => `
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-xs font-bold text-amber-400 w-5 shrink-0">${i + 1}.</span>
+                        <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ ${i + 1}..." oninput="App.incident.updateArray('items', ${i}, this.value)" />
+                        ${f.items.length > 1 ? `<button type="button" onclick="App.incident.removeRow('items', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
 
-                  <div id="damaged-items-box" class="pt-3 mt-2 border-t app-border space-y-2 ${hasDamagedType ? '' : 'hidden'}">
+                  <div id="damaged-items-box" class="${isOnlyDamagedType ? '' : 'pt-3 mt-2 border-t app-border '}space-y-2 ${hasDamagedType ? '' : 'hidden'}">
                     <div class="flex items-center justify-between gap-2">
                       <div class="font-bold text-sm">💥 ทรัพย์สินที่ได้รับความเสียหาย</div>
                       <button type="button" onclick="App.incident.addRow('damagedItems')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
@@ -734,8 +740,16 @@ let lastSavedNote = null;
 updateField(key, val) {
       forms[App.state.activeFolder][key] = val;
       if (key === 'type' && App.state.activeFolder === '111') {
-        const box = document.getElementById('damaged-items-box');
-        if (box) box.classList.toggle('hidden', !String(val || '').includes('ทำให้เสียทรัพย์'));
+        const trimmed = String(val || '').trim();
+        const hasDamaged = trimmed.includes('ทำให้เสียทรัพย์');
+        const isOnlyDamaged = trimmed === 'ทำให้เสียทรัพย์';
+        const lostBox = document.getElementById('lost-items-box');
+        const damBox = document.getElementById('damaged-items-box');
+        if (lostBox) lostBox.classList.toggle('hidden', isOnlyDamaged);
+        if (damBox) {
+          damBox.classList.toggle('hidden', !hasDamaged);
+          ['pt-3', 'mt-2', 'border-t', 'app-border'].forEach(cls => damBox.classList.toggle(cls, !isOnlyDamaged));
+        }
       }
       refreshPreviewOnly();
     },
@@ -1437,7 +1451,9 @@ updateField(key, val) {
         detective: f.detective.trim(),
       victim: structuredClone(f.victim),
         finder: folder === '231' && f.is241 ? structuredClone(f.finder) : null,
-       items: f.items.map(x => x.trim()).filter(Boolean),
+      items: folder === '111' && String(f.type || '').trim() === 'ทำให้เสียทรัพย์'
+          ? []
+          : f.items.map(x => x.trim()).filter(Boolean),
         damagedItems: folder === '111' && String(f.type || '').includes('ทำให้เสียทรัพย์')
           ? (f.damagedItems || []).map(x => x.trim()).filter(Boolean)
           : [],
