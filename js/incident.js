@@ -109,8 +109,9 @@ function stripRank(str) {
         name: '', age: '', phone: '',
         address: { house: '', road: '', soi: '', moo: '', tambon: '', amphoe: 'เมือง', province: 'นครศรีธรรมราช' }
       },
-      finder: { name: '', age: '', address: '', phone: '' },
+     finder: { name: '', age: '', address: '', phone: '' },
    items: ['', '', ''],
+      damagedItems: ['', '', ''],
       injuries: ['', '', ''],
       details: '',
       bodyCondition: '',
@@ -188,11 +189,17 @@ function buildLinePreview(folder) {
         lines.push(`🩹 ได้รับบาดเจ็บ/เสียหาย :`);
         if (validInj.length) validInj.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
         else lines.push('   -');
-   } else {
+  } else {
         const validItems = f.items.map(s => s.trim()).filter(Boolean);
         lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
         if (validItems.length) validItems.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
         else lines.push('-');
+        if (String(f.type || '').includes('ทำให้เสียทรัพย์')) {
+          const validDamaged = (f.damagedItems || []).map(s => s.trim()).filter(Boolean);
+          lines.push(`💥 ทรัพย์สินที่ได้รับความเสียหาย :`);
+          if (validDamaged.length) validDamaged.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
+          else lines.push('-');
+        }
       }
 lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
     } else {
@@ -259,6 +266,8 @@ function render() {
       : is231
         ? ['ด้วยอาวุธมีด', 'ด้วยอาวุธปืน', 'ด้วยของแข็ง']
         : ['กระทำอนาจาร', 'อนาจารในที่สาธารณะ', 'ลวนลาม', 'คุกคามทางเพศ'];
+    const typeParts = String(f.type || '').split(',').map(s => s.trim()).filter(Boolean);
+    const hasDamagedType = is111 && String(f.type || '').includes('ทำให้เสียทรัพย์');
 
     container.innerHTML = `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -286,14 +295,18 @@ function render() {
               <input type="text" class="field-input mb-2" value="${App.escapeHtml(f.type)}"
                 placeholder="${is231 ? (f.is241 ? 'กรอกเหตุฆ่าผู้อื่น หรือกดเลือกคำแนะนำ' : 'กรอกเหตุทำร้ายร่างกาย หรือกดเลือกคำแนะนำ') : 'กรอกประเภทเหตุ หรือกดเลือกจากคำแนะนำ'}"
                 oninput="App.incident.updateField('type', this.value)" />
-             <div class="flex flex-wrap gap-1.5 items-center">
+            <div class="flex flex-wrap gap-1.5 items-center">
                 <span class="text-xs app-muted">คำแนะนำด่วน:</span>
-                ${quickTypes.map(t => `
+                ${quickTypes.map(t => {
+                  const isActive = is111 ? typeParts.includes(t) : f.type === t;
+                  const label = is111 && t === 'ทำให้เสียทรัพย์' && isActive ? `✓ ${t}` : t;
+                  return `
                   <button type="button" onclick="App.incident.setType('${t}')"
-                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${f.type === t
+                    class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${isActive
                       ? (is231 ? 'bg-red-500 text-white border-red-500' : isAnajan ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-amber-500 text-slate-950 border-amber-500')
-                      : (is231 ? 'border-red-500/40 text-red-400 hover:bg-red-500/15' : isAnajan ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15')}">${t}</button>
-                `).join('')}
+                      : (is231 ? 'border-red-500/40 text-red-400 hover:bg-red-500/15' : isAnajan ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15')}">${label}</button>
+                `;
+                }).join('')}
               </div>
             </div>
          <!-- 2. วันเวลาเกิดเหตุ & รับแจ้ง -->
@@ -420,13 +433,27 @@ function render() {
                     <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
                     <button type="button" onclick="App.incident.addRow('items')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
                   </div>
-                  ${f.items.map((item, i) => `
+                 ${f.items.map((item, i) => `
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="text-xs font-bold text-amber-400 w-5 shrink-0">${i + 1}.</span>
                       <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ ${i + 1}..." oninput="App.incident.updateArray('items', ${i}, this.value)" />
                       ${f.items.length > 1 ? `<button type="button" onclick="App.incident.removeRow('items', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
                     </div>
                   `).join('')}
+
+                  <div id="damaged-items-box" class="pt-3 mt-2 border-t app-border space-y-2 ${hasDamagedType ? '' : 'hidden'}">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="font-bold text-sm">💥 ทรัพย์สินที่ได้รับความเสียหาย</div>
+                      <button type="button" onclick="App.incident.addRow('damagedItems')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>
+                    </div>
+                    ${(f.damagedItems || ['', '', '']).map((item, i) => `
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-xs font-bold text-amber-400 w-5 shrink-0">${i + 1}.</span>
+                        <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ได้รับความเสียหายที่ ${i + 1}..." oninput="App.incident.updateArray('damagedItems', ${i}, this.value)" />
+                        ${(f.damagedItems || []).length > 1 ? `<button type="button" onclick="App.incident.removeRow('damagedItems', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
                 </div>
               `}
 
@@ -704,8 +731,12 @@ let lastSavedNote = null;
       App.state.activeFolder = folder;
       render();
     },
- updateField(key, val) {
+updateField(key, val) {
       forms[App.state.activeFolder][key] = val;
+      if (key === 'type' && App.state.activeFolder === '111') {
+        const box = document.getElementById('damaged-items-box');
+        if (box) box.classList.toggle('hidden', !String(val || '').includes('ทำให้เสียทรัพย์'));
+      }
       refreshPreviewOnly();
     },
     onTimeTextInput(key, inputEl) {
@@ -844,9 +875,24 @@ let lastSavedNote = null;
       }
       refreshPreviewOnly();
     },
-    setType(val) {
-      forms[App.state.activeFolder].type = val;
-      forms[App.state.activeFolder].isSaved = false;
+  setType(val) {
+      const folder = App.state.activeFolder;
+      const f = forms[folder];
+      if (folder === '111') {
+        const parts = String(f.type || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (val === 'ทำให้เสียทรัพย์') {
+          const idx = parts.indexOf('ทำให้เสียทรัพย์');
+          if (idx >= 0) parts.splice(idx, 1);
+          else parts.push('ทำให้เสียทรัพย์');
+          f.type = parts.join(', ');
+        } else {
+          const hasDamaged = parts.includes('ทำให้เสียทรัพย์');
+          f.type = hasDamaged ? `${val}, ทำให้เสียทรัพย์` : val;
+        }
+      } else {
+        f.type = val;
+      }
+      f.isSaved = false;
       render();
     },
     setNow(kind) {
@@ -1339,7 +1385,8 @@ let lastSavedNote = null;
       const f = forms[App.state.activeFolder];
       if (arrKey === 'suspects') f.suspects.push({ name: '', age: '', weapon: '', vehicle: '' });
       if (arrKey === 'witnesses') f.witnesses.push({ name: '', age: '', contact: '' });
-      if (arrKey === 'items') f.items.push('');
+     if (arrKey === 'items') f.items.push('');
+      if (arrKey === 'damagedItems') f.damagedItems.push('');
       if (arrKey === 'injuries') f.injuries.push('');
       f.isSaved = false;
       render();
@@ -1390,7 +1437,10 @@ let lastSavedNote = null;
         detective: f.detective.trim(),
       victim: structuredClone(f.victim),
         finder: folder === '231' && f.is241 ? structuredClone(f.finder) : null,
-        items: f.items.map(x => x.trim()).filter(Boolean),
+       items: f.items.map(x => x.trim()).filter(Boolean),
+        damagedItems: folder === '111' && String(f.type || '').includes('ทำให้เสียทรัพย์')
+          ? (f.damagedItems || []).map(x => x.trim()).filter(Boolean)
+          : [],
         injuries: f.injuries.map(x => x.trim()).filter(Boolean),
         details: f.details.trim(),
         bodyCondition: folder === '231' && f.is241 ? f.bodyCondition.trim() : '',
@@ -1445,6 +1495,7 @@ let lastSavedNote = null;
       const rawVictim = parseObj(c.victim, base.victim);
       const victimAddr = parseObj(rawVictim.address, base.victim.address);
       const items = Array.isArray(c.items) && c.items.length ? [...c.items] : base.items;
+      const damagedItems = Array.isArray(c.damagedItems) && c.damagedItems.length ? [...c.damagedItems] : base.damagedItems;
       const injuries = Array.isArray(c.injuries) && c.injuries.length ? [...c.injuries] : base.injuries;
       const suspects = Array.isArray(c.suspects) && c.suspects.length
         ? c.suspects.map(s => ({ name: s.name || '', age: s.age || '', weapon: s.weapon || '', vehicle: s.vehicle || '' }))
@@ -1467,8 +1518,9 @@ let lastSavedNote = null;
         investigator: c.investigator || '',
         detective: c.detective || '',
         victim: { ...rawVictim, address: victimAddr },
-        finder: parseObj(c.finder, base.finder),
+       finder: parseObj(c.finder, base.finder),
         items,
+        damagedItems,
         injuries,
         details: c.details || '',
         bodyCondition: c.bodyCondition || '',
