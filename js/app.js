@@ -125,9 +125,9 @@ App.auth = (function () {
     const label = document.getElementById('auth-btn-label');
     if (!btn || !label) return;
     const u = App.state.currentUser;
-    if (u && u.username) {
-      label.textContent = `รหัส ${u.username}`;
-      btn.title = `${u.fullName || ''} (User: ${u.username})`;
+   if (u && u.username) {
+      label.textContent = `NST ${u.username}`;
+      btn.title = `${u.fullName || ''} (User: NST ${u.username})`;
       btn.className = 'px-2.5 py-1 rounded-full text-xs font-bold border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition whitespace-nowrap flex items-center gap-1';
     } else {
       label.textContent = 'ลงทะเบียน';
@@ -145,8 +145,8 @@ App.auth = (function () {
             <div class="flex items-center gap-2 text-emerald-400 font-bold text-xs">
               <span>✅</span><span>เข้าสู่ระบบแล้ว (จดจำการใช้งานในเครื่องนี้)</span>
             </div>
-            <div class="text-base font-extrabold">${App.escapeHtml(u.fullName || '-')}</div>
-            <div class="text-xs app-muted">User (รหัสประจำตัวชุดสืบสวน): <b class="text-amber-400">${App.escapeHtml(u.username)}</b></div>
+           <div class="text-base font-extrabold">${App.escapeHtml(u.fullName || '-')}</div>
+            <div class="text-xs app-muted">User (รหัสประจำตัว / รหัสวิทยุ): <b class="text-amber-400">NST ${App.escapeHtml(u.username)}</b></div>
           </div>
           <div class="flex items-center justify-end gap-2 pt-1">
             <button type="button" onclick="App.auth.logout()"
@@ -190,14 +190,14 @@ App.auth = (function () {
               <label class="block text-xs font-bold mb-1">ยศ-ชื่อ-สกุล <span class="text-red-400">*</span></label>
               <input id="auth-reg-name" type="text" class="field-input" placeholder="เช่น ด.ต.สมชาย ใจดี" autocomplete="name" />
             </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">รหัสประจำตัวชุดสืบสวน 4 หลัก <span class="text-red-400">*</span></label>
+          <div>
+              <label class="block text-xs font-bold mb-1">รหัสประจำตัว / รหัสวิทยุ (1–4 หลัก) <span class="text-red-400">*</span></label>
               <input id="auth-reg-user" type="text" inputmode="numeric" maxlength="4" class="field-input tracking-widest font-bold"
-                placeholder="ตัวเลข 4 หลัก" autocomplete="username"
+                placeholder="ตัวเลข 1–4 หลัก (เช่น 1, 102, 4036)" autocomplete="username"
                 oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4);App.auth.updateUserPreview(this.value)" />
               <div class="mt-1 text-[11px] app-muted flex items-center justify-between">
                 <span>ระบบจะนำรหัสนี้ตั้งเป็นชื่อผู้ใช้ (User)</span>
-                <span class="font-bold text-amber-400">User: <span id="auth-user-preview">----</span></span>
+                <span class="font-bold text-amber-400">User: <span id="auth-user-preview">NST -</span></span>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
@@ -224,10 +224,10 @@ App.auth = (function () {
           </div>
         ` : `
           <div class="space-y-2.5">
-            <div>
-              <label class="block text-xs font-bold mb-1">User (รหัสประจำตัวชุดสืบสวน 4 หลัก) <span class="text-red-400">*</span></label>
+           <div>
+              <label class="block text-xs font-bold mb-1">User (รหัสประจำตัว / รหัสวิทยุ 1–4 หลัก) <span class="text-red-400">*</span></label>
               <input id="auth-login-user" type="text" inputmode="numeric" maxlength="4" class="field-input tracking-widest font-bold"
-                placeholder="ตัวเลข 4 หลัก" autocomplete="username"
+                placeholder="ตัวเลข 1–4 หลัก" autocomplete="username"
                 oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" />
             </div>
             <div>
@@ -250,9 +250,9 @@ App.auth = (function () {
    App.openModal(isReg ? 'ลงทะเบียนผู้ใช้งาน' : 'เข้าสู่ระบบ', html, locked);
   }
 
-  function updateUserPreview(val) {
+ function updateUserPreview(val) {
     const el = document.getElementById('auth-user-preview');
-    if (el) el.textContent = val ? val.padEnd(4, '-') : '----';
+    if (el) el.textContent = val ? `NST ${val}` : 'NST -';
   }
 
   function register() {
@@ -262,13 +262,13 @@ App.auth = (function () {
     const pin2 = (document.getElementById('auth-reg-pin2')?.value || '').trim();
 
     if (!fullName) return App.showToast('กรุณากรอก ยศ-ชื่อ-สกุล', 'error');
-    if (!/^\d{4}$/.test(username)) return App.showToast('กรุณากรอกรหัสประจำตัวชุดสืบสวนเป็นตัวเลข 4 หลัก', 'error');
+    if (!/^\d{1,4}$/.test(username)) return App.showToast('กรุณากรอกรหัสประจำตัวเป็นตัวเลข 1–4 หลัก', 'error');
     if (!/^\d{4}$/.test(pin)) return App.showToast('กรุณาตั้งรหัสผ่านเป็นตัวเลข 4 หลัก', 'error');
     if (pin !== pin2) return App.showToast('รหัสผ่านทั้ง 2 ช่องไม่ตรงกัน', 'error');
 
     const exists = (App.state.users || []).some(u => String(u.username) === username);
-   if (exists) {
-      App.showToast(`User ${username} ลงทะเบียนไว้แล้ว กรุณาเข้าสู่ระบบ`, 'error');
+    if (exists) {
+      App.showToast(`User NST ${username} ลงทะเบียนไว้แล้ว กรุณาเข้าสู่ระบบ`, 'error');
       openModal('login', App._modalLocked);
       const uEl = document.getElementById('auth-login-user');
       if (uEl) uEl.value = username;
@@ -290,15 +290,15 @@ App.auth = (function () {
    App.state.currentUser = { username, fullName };
     App.saveCurrentUser();
     updateHeaderButton();
-    App.closeModal(true);
-    App.showToast(`ลงทะเบียนสำเร็จ เข้าสู่ระบบด้วย User ${username} แล้ว`);
+   App.closeModal(true);
+    App.showToast(`ลงทะเบียนสำเร็จ เข้าสู่ระบบด้วย NST ${username} แล้ว`);
   }
 
   function login() {
     const username = (document.getElementById('auth-login-user')?.value || '').trim();
     const pin = (document.getElementById('auth-login-pin')?.value || '').trim();
 
-    if (!/^\d{4}$/.test(username)) return App.showToast('กรุณากรอก User เป็นตัวเลข 4 หลัก', 'error');
+    if (!/^\d{1,4}$/.test(username)) return App.showToast('กรุณากรอก User เป็นตัวเลข 1–4 หลัก', 'error');
     if (!/^\d{4}$/.test(pin)) return App.showToast('กรุณากรอกรหัสผ่านเป็นตัวเลข 4 หลัก', 'error');
 
     const found = (App.state.users || []).find(u => String(u.username) === username);
