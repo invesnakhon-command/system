@@ -192,7 +192,8 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 
 .folder-tab.active-111,
 .folder-tab.active-231,
-.folder-tab.active-anajan {
+.folder-tab.active-anajan,
+.folder-tab.active-extra {
   position: relative;
   z-index: 2;
   margin-bottom: -1.5px;
@@ -215,9 +216,15 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   color: #10b981;
 }
 
+.folder-tab.active-extra {
+  border-color: #6366f1;
+  color: #818cf8;
+}
+
 .folder-body-111,
 .folder-body-231,
-.folder-body-anajan {
+.folder-body-anajan,
+.folder-body-extra {
   position: relative;
   z-index: 1;
 }
@@ -236,6 +243,12 @@ input[type="time"].field-input::-webkit-date-and-time-value {
   border: 1.5px solid #10b981;
   border-radius: 0 0 0.875rem 0.875rem;
 }
+
+.folder-body-extra {
+  border: 1.5px solid #6366f1;
+  border-radius: 0 0 0.875rem 0.875rem;
+}
+
 /* ===== แถบเลื่อนเปลี่ยนธีม (Pill Slider) ===== */
 .theme-pill {
   position: relative;
@@ -444,6 +457,10 @@ input[type="time"].field-input::-webkit-date-and-time-value {
 
 [data-theme="light"] .folder-tab.active-anajan {
   color: #047857 !important;
+}
+
+[data-theme="light"] .folder-tab.active-extra {
+  color: #4338ca !important;
 }
 
 [data-theme="light"] .folder-tab {
