@@ -636,14 +636,22 @@ function normalizeOfficerName(name) {
           </div>
         ` : `<div class="text-xs app-muted text-center py-4">ยังไม่มีข้อมูลเจ้าหน้าที่</div>`}
 
-        ${selectedOfficer ? `
+               ${selectedOfficer ? `
           <div id="officer-cases-panel" class="pt-3 border-t app-border space-y-2">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-xs font-bold text-amber-400">
                 📂 คดีของ ${App.escapeHtml(selectedOfficer)} (${matchedCases.length} คดี)
               </div>
-              <button type="button" onclick="App.registry.selectOfficer('${encodeURIComponent(selectedOfficer)}')"
-                class="px-2 py-0.5 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
+              <div class="flex items-center gap-1.5">
+                ${(() => {
+                  const ct = App.findContactByName ? App.findContactByName(selectedOfficer) : null;
+                  if (!ct) return '';
+                  const tel = String(ct.phone || '').replace(/[^\d+]/g, '');
+                  return `<a href="tel:${tel}" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition whitespace-nowrap">📞 โทร ${App.escapeHtml(ct.phone)}</a>`;
+                })()}
+                <button type="button" onclick="App.registry.selectOfficer('${encodeURIComponent(selectedOfficer)}')"
+                  class="px-2 py-0.5 rounded-lg text-[11px] app-muted hover:bg-white/10">✕ ปิด</button>
+              </div>
             </div>
           ${matchedCases.length ? `
               <div class="space-y-2">
@@ -1035,7 +1043,12 @@ for (let d = 1; d <= daysInMonth; d++) {
         <div><b>⏰ เหตุเกิด:</b> ${App.escapeHtml(formatIncidentPeriod(c))}</div>
           <div><b>🚨 รับแจ้ง:</b> ${App.formatThaiDate(c.reportDate, true)} ${c.reportTime || '-'} น.</div>
           <div class="sm:col-span-2"><b>🎯 ${c.folder === 'พบศพ' ? 'สถานที่พบศพ' : 'สถานที่'}:</b> ${App.escapeHtml(App.formatAddress(c.location))}</div>
-          <div><b>👮 พงส.:</b> ${App.escapeHtml(c.investigator || '-')}</div>
+            <div><b>👮 พงส.:</b> ${App.escapeHtml(c.investigator || '-')}${(() => {
+            const ct = App.findContactByName ? App.findContactByName(c.investigator) : null;
+            if (!ct) return '';
+            const tel = String(ct.phone || '').replace(/[^\d+]/g, '');
+            return ` <a href="tel:${tel}" onclick="event.stopPropagation()" class="inline-flex items-center gap-0.5 ml-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-bold whitespace-nowrap">📞 ${App.escapeHtml(ct.phone)}</a>`;
+          })()}</div>
           <div><b>🕵️ เวรสืบสวน:</b> ${App.escapeHtml(c.detective || '-')}</div>
                         <div class="sm:col-span-2"><b>🧑 ${(c.folder === '231' && c.is241) || c.folder === 'พบศพ' ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}:</b> ${App.escapeHtml(c.victim?.name || '-')}${c.folder !== 'พบศพ' && c.victim?.phone ? ` (โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
           <div class="sm:col-span-2"><b>🏠 ที่อยู่:</b> ${App.escapeHtml(App.formatAddress(c.victim?.address))}</div>
