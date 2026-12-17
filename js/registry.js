@@ -271,6 +271,18 @@ function getSquadFromReport(reportDate, reportTime) {
             lines.push(`-`);
           }
         }
+            } else if (c.folder === 'บุกรุก') {
+        if (c.lostItemStatus === 'มีทรัพย์สินสูญหาย' || (c.items || []).length) {
+          const items = (c.items || []).map(it => String(it || '').trim()).filter(Boolean);
+          lines.push(`💰ทรัพย์สินที่สูญหาย`);
+          if (items.length) {
+            items.forEach((it, i) => lines.push(`${i + 1}.${it.replace(/^\d+\.\s*/, '')}`));
+          } else {
+            lines.push(`-`);
+          }
+        } else {
+          lines.push(`💰ทรัพย์สินที่สูญหาย ไม่มีทรัพย์สินสูญหาย`);
+        }
       } else {
         const injLabel = c.folder === 'อนาจาร'
           ? 'ได้รับบาดเจ็บ/เสียหาย'
@@ -988,9 +1000,11 @@ function openModal(id, readOnly = false) {
           ${(c.folder === '231' && c.is241) || c.folder === 'พบศพ' ? `<div class="sm:col-span-2"><b>👁️ ผู้พบศพ:</b> ${App.escapeHtml(c.finder?.name || '-')}${c.finder?.age ? ` อายุ ${App.escapeHtml(c.finder.age)} ปี` : ''}${c.finder?.phone ? ` (โทร ${App.escapeHtml(c.finder.phone)})` : ''}${c.finder?.address ? ` • ที่อยู่: ${App.escapeHtml(c.finder.address)}` : ''}</div>` : ''}
           ${c.folder === 'พบศพ'
             ? `<div class="sm:col-span-2"><b>🩹 บาดแผล:</b> ${c.woundStatus === 'พบบาดแผล' ? App.escapeHtml((c.injuries || []).join(', ') || 'พบบาดแผล') : 'ไม่พบบาดแผล'}</div>`
-            : c.folder === '111'
+                        : c.folder === '111'
               ? `${(String(c.type || '').trim() === 'ทำให้เสียทรัพย์' && !(c.items || []).length) ? '' : `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>`}${(String(c.type || '').includes('ทำให้เสียทรัพย์') || (c.damagedItems || []).length) ? `<div class="sm:col-span-2"><b>💥 ทรัพย์สินที่ได้รับความเสียหาย:</b> ${App.escapeHtml((c.damagedItems || []).join(', ') || '-')}</div>` : ''}`
-              : c.folder === 'อนาจาร'
+              : c.folder === 'บุกรุก'
+                ? `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${c.lostItemStatus === 'มีทรัพย์สินสูญหาย' || (c.items || []).length ? App.escapeHtml((c.items || []).join(', ') || '-') : 'ไม่มีทรัพย์สินสูญหาย'}</div>`
+                : c.folder === 'อนาจาร'
                 ? `<div class="sm:col-span-2"><b>🩹 ได้รับบาดเจ็บ/เสียหาย:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`
                 : `<div class="sm:col-span-2"><b>🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'บาดเจ็บ'}:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
           <div class="sm:col-span-2"><b>🚷 พฤติการณ์:</b> ${App.escapeHtml(c.details || '-')}</div>
@@ -1176,8 +1190,14 @@ return {
           if (!isOnlyDamaged) {
             lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
           }
-          if (String(c.type || '').includes('ทำให้เสียทรัพย์') || (c.damagedItems || []).length) {
+                   if (String(c.type || '').includes('ทำให้เสียทรัพย์') || (c.damagedItems || []).length) {
             lines.push(`💥 ทรัพย์สินที่ได้รับความเสียหาย : ${(c.damagedItems || []).length ? c.damagedItems.join(', ') : '-'}`);
+          }
+        } else if (c.folder === 'บุกรุก') {
+          if (c.lostItemStatus === 'มีทรัพย์สินสูญหาย' || (c.items || []).length) {
+            lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
+          } else {
+            lines.push(`📦 ทรัพย์สินที่สูญหาย : ไม่มีทรัพย์สินสูญหาย`);
           }
         }
         lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
