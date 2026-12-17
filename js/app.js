@@ -161,29 +161,81 @@ App.auth = (function () {
 
  function openModal(mode = 'register', locked = false) {
     const u = App.state.currentUser;
-    if (u && u.username) {
+      if (u && u.username) {
+      const isCmd = App.isCommander && App.isCommander();
+      const contactCount = (App.state.contacts || []).length;
       const html = `
-        <div class="space-y-3 text-sm">
-          <div class="p-3.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-1.5">
-            <div class="flex items-center gap-2 text-emerald-400 font-bold text-xs">
-              <span>✅</span><span>เข้าสู่ระบบแล้ว (จดจำการใช้งานในเครื่องนี้)</span>
+        <div class="space-y-3.5 text-sm">
+          <!-- การ์ดโปรไฟล์แอมเบียนส์ -->
+          <div class="relative overflow-hidden p-4 rounded-2xl border border-emerald-400/35 bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-sky-500/10 shadow-lg">
+            <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent"></div>
+            <div class="pointer-events-none absolute -top-8 -right-8 w-28 h-28 rounded-full bg-emerald-400/20 blur-2xl"></div>
+            <div class="pointer-events-none absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-sky-400/20 blur-2xl"></div>
+
+            <div class="relative z-10 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-400/35">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  เข้าสู่ระบบแล้ว
+                </span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${isCmd ? 'bg-amber-500/20 text-amber-400 border-amber-400/35' : 'bg-sky-500/15 text-sky-400 border-sky-400/30'}">
+                  ${isCmd ? '⭐ ผู้บังคับบัญชา' : '🛡️ เจ้าหน้าที่ปฏิบัติงาน'}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/30 to-sky-500/25 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0 shadow-inner">
+                  👮
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-base font-extrabold leading-snug truncate">${App.escapeHtml(u.fullName || '-')}</div>
+                  <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] app-muted">รหัสวิทยุ:</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-400/35 text-xs font-extrabold tracking-wide">
+                      NST ${App.escapeHtml(u.username)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-[11px] app-muted pt-2 border-t border-white/10 flex items-center gap-1.5">
+                <span>🔒</span><span>จดจำการเข้าสู่ระบบในเครื่องนี้แล้ว</span>
+              </div>
             </div>
-                     <div class="text-base font-extrabold">${App.escapeHtml(u.fullName || '-')}</div>
-            <div class="text-xs app-muted">User (รหัสประจำตัว / รหัสวิทยุ): <b class="text-amber-400">NST ${App.escapeHtml(u.username)}</b></div>
           </div>
+
+          <!-- ปุ่มสมุดเบอร์โทรศัพท์แบบการ์ดแอมเบียนส์ -->
           <button type="button" onclick="App.contacts.openModal()"
-            class="w-full py-2.5 px-3.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/40 font-bold text-sm transition flex items-center justify-between gap-2">
-            <span class="flex items-center gap-2"><span>📞</span><span>สมุดเบอร์โทรศัพท์ สภ.เมืองนศ.</span></span>
-            <span class="text-xs opacity-80">${(App.state.contacts || []).length} รายชื่อ ➔</span>
+            class="group relative overflow-hidden w-full p-3.5 rounded-2xl border border-sky-400/40 bg-gradient-to-r from-sky-500/20 via-indigo-500/15 to-cyan-500/15 hover:border-sky-400/75 text-left transition-all active:scale-[0.98] shadow-md">
+            <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-sky-400/80 to-transparent"></div>
+            <div class="pointer-events-none absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-indigo-400/25 blur-2xl"></div>
+
+            <div class="relative z-10 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500/30 to-indigo-500/30 border border-sky-400/40 flex items-center justify-center text-xl shrink-0">
+                  📞
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm text-sky-300 truncate">สมุดเบอร์โทรศัพท์ สภ.เมืองนศ.</div>
+                  <div class="text-[11px] app-muted truncate">ค้นหาเบอร์ ผกก. • รอง ผกก. • สว. แตะโทรออกทันที</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-300 text-xs font-extrabold whitespace-nowrap shrink-0">
+                <span>${contactCount}</span>
+                <span>➔</span>
+              </div>
+            </div>
           </button>
-          <div class="flex items-center justify-end gap-2 pt-1">
+
+          <!-- ปุ่มควบคุมด้านล่าง -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
             <button type="button" onclick="App.auth.logout()"
-              class="px-3.5 py-2 rounded-xl bg-red-600/20 text-red-400 border border-red-500/40 text-xs font-bold hover:bg-red-600/30 transition">
-              🚪 ออกจากระบบ
+              class="py-2.5 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/35 text-xs font-bold transition flex items-center justify-center gap-1.5">
+              <span>🚪</span><span>ออกจากระบบ</span>
             </button>
             <button type="button" onclick="App.closeModal()"
-              class="px-4 py-2 rounded-xl border app-border text-xs font-bold app-muted hover:border-slate-400 transition">
-              ปิด
+              class="py-2.5 px-3 rounded-xl border app-border bg-white/5 hover:bg-white/10 text-xs font-bold app-muted transition">
+              ปิดหน้าต่าง
             </button>
           </div>
         </div>
@@ -191,7 +243,6 @@ App.auth = (function () {
       App.openModal('ข้อมูลผู้ใช้งาน', html);
       return;
     }
-
   const isReg = mode !== 'login';
     const lockArg = locked ? 'true' : 'false';
     const html = `
@@ -370,6 +421,31 @@ App.contacts = (function () {
     return 'other';
   }
 
+  function getGroupTheme(g) {
+    if (g === 'exec') {
+      return {
+        card: 'from-amber-500/15 via-orange-500/5 to-transparent border-l-amber-400 border-amber-500/25',
+        badge: 'bg-amber-500/20 text-amber-400 border-amber-400/35'
+      };
+    }
+    if (g === 'investigator') {
+      return {
+        card: 'from-sky-500/15 via-indigo-500/5 to-transparent border-l-sky-400 border-sky-500/25',
+        badge: 'bg-sky-500/20 text-sky-400 border-sky-400/35'
+      };
+    }
+    if (g === 'detective') {
+      return {
+        card: 'from-rose-500/15 via-pink-500/5 to-transparent border-l-rose-400 border-rose-500/25',
+        badge: 'bg-rose-500/20 text-rose-400 border-rose-400/35'
+      };
+    }
+    return {
+      card: 'from-violet-500/15 via-emerald-500/5 to-transparent border-l-violet-400 border-violet-500/25',
+      badge: 'bg-violet-500/20 text-violet-300 border-violet-400/35'
+    };
+  }
+
   function renderList() {
     const box = document.getElementById('contacts-list-box');
     const countEl = document.getElementById('contacts-count-badge');
@@ -387,25 +463,30 @@ App.contacts = (function () {
 
     if (countEl) countEl.textContent = `${filtered.length} นาย`;
     if (!filtered.length) {
-      box.innerHTML = `<div class="text-center py-6 text-xs app-muted">${all.length ? 'ไม่พบรายชื่อตามคำค้นหา' : 'ยังไม่มีข้อมูลเบอร์โทร (ตรวจสอบแท็บ Contacts ใน Google Sheet)'}</div>`;
+      box.innerHTML = `<div class="text-center py-8 text-xs app-muted rounded-2xl border app-border bg-white/5">${all.length ? 'ไม่พบรายชื่อตามคำค้นหา' : 'ยังไม่มีข้อมูลเบอร์โทร (ตรวจสอบแท็บ Contacts ใน Google Sheet)'}</div>`;
       return;
     }
 
     box.innerHTML = filtered.map(c => {
       const tel = String(c.phone || '').replace(/[^\d+]/g, '');
+      const theme = getGroupTheme(getGroup(c.position));
       return `
-        <div class="p-2.5 rounded-xl border app-border bg-black/15 flex items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="text-[11px] font-bold text-amber-400 truncate">${App.escapeHtml(c.position || '-')}</div>
-            <div class="text-sm font-bold truncate">${App.escapeHtml(c.name || '-')}</div>
-            <div class="text-xs app-muted font-mono">${App.escapeHtml(c.phone || '-')}</div>
+        <div class="p-3 rounded-2xl border border-l-4 bg-gradient-to-r ${theme.card} flex items-center justify-between gap-2.5 transition hover:brightness-110">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${theme.badge}">
+                ${App.escapeHtml(c.position || '-')}
+              </span>
+            </div>
+            <div class="text-[15px] font-extrabold leading-tight truncate">${App.escapeHtml(c.name || '-')}</div>
+            <div class="text-xs font-mono font-bold text-emerald-400 tracking-wide">${App.escapeHtml(c.phone || '-')}</div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <a href="tel:${tel}" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1">
+            <a href="tel:${tel}" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-110 text-white text-xs font-extrabold shadow-md shadow-emerald-500/20 transition active:scale-95 flex items-center gap-1">
               <span>📞</span><span>โทร</span>
             </a>
             <button type="button" onclick="App.contacts.copy('${App.escapeHtml(c.phone)}')" title="คัดลอกเบอร์"
-              class="px-2.5 py-2 rounded-xl border app-border hover:border-sky-400 text-xs font-bold transition">
+              class="w-9 h-9 rounded-xl border app-border bg-white/5 hover:border-sky-400 text-xs font-bold transition active:scale-95 flex items-center justify-center">
               📋
             </button>
           </div>
@@ -423,28 +504,35 @@ App.contacts = (function () {
     group = 'all';
     const tabs = [
       { id: 'all', label: 'ทั้งหมด' },
-      { id: 'exec', label: 'ผู้บริหาร' },
-      { id: 'investigator', label: 'สอบสวน' },
-      { id: 'detective', label: 'สืบสวน' },
-      { id: 'other', label: 'ป./จร./อก.' }
+      { id: 'exec', label: '⭐ ผู้บริหาร' },
+      { id: 'investigator', label: '📂 สอบสวน' },
+      { id: 'detective', label: '🕵️ สืบสวน' },
+      { id: 'other', label: '🛡️ ป./จร./อก.' }
     ];
     const html = `
-      <div class="space-y-3 text-sm">
-        <div class="flex items-center gap-2">
-          <input id="contacts-search-input" type="text" class="field-input flex-1"
-            placeholder="🔍 ค้นหาชื่อ, นามสกุล, ตำแหน่ง หรือเบอร์โทร..."
-            oninput="App.contacts.setQuery(this.value)" />
-          <span id="contacts-count-badge" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30 whitespace-nowrap shrink-0">0 นาย</span>
+      <div class="relative overflow-hidden -m-1 p-3 rounded-2xl border border-sky-400/25 bg-gradient-to-br from-sky-500/15 via-indigo-500/10 to-emerald-500/10 space-y-3 text-sm">
+        <div class="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-sky-400/20 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-indigo-500/20 blur-3xl"></div>
+
+        <div class="relative z-10 space-y-3">
+          <div class="flex items-center gap-2">
+            <input id="contacts-search-input" type="text" class="field-input flex-1 !rounded-xl"
+              placeholder="🔍 พิมพ์ชื่อ, ตำแหน่ง หรือเบอร์โทร..."
+              oninput="App.contacts.setQuery(this.value)" />
+            <span id="contacts-count-badge" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/35 whitespace-nowrap shrink-0">0 นาย</span>
+          </div>
+
+          <div id="contacts-group-tabs" class="flex flex-wrap gap-1.5">
+            ${tabs.map(t => `
+              <button type="button" data-cgroup="${t.id}" onclick="App.contacts.setGroup('${t.id}')"
+                class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${t.id === 'all' ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white border-sky-400 shadow-sm' : 'app-border bg-white/5 app-muted'}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="contacts-list-box" class="space-y-2.5 max-h-[54vh] overflow-y-auto pr-0.5"></div>
         </div>
-        <div id="contacts-group-tabs" class="flex flex-wrap gap-1.5">
-          ${tabs.map(t => `
-            <button type="button" data-cgroup="${t.id}" onclick="App.contacts.setGroup('${t.id}')"
-              class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${t.id === 'all' ? 'bg-sky-500 text-white border-sky-500' : 'app-border app-muted'}">
-              ${t.label}
-            </button>
-          `).join('')}
-        </div>
-        <div id="contacts-list-box" class="space-y-2 max-h-[55vh] overflow-y-auto pr-0.5"></div>
       </div>
     `;
     App.openModal('📞 สมุดเบอร์ สภ.เมืองนครศรีธรรมราช', html);
@@ -461,7 +549,7 @@ App.contacts = (function () {
       group = g;
       document.querySelectorAll('#contacts-group-tabs [data-cgroup]').forEach(btn => {
         const active = btn.dataset.cgroup === g;
-        btn.className = `px-2.5 py-1 rounded-full text-xs font-bold border transition ${active ? 'bg-sky-500 text-white border-sky-500' : 'app-border app-muted'}`;
+        btn.className = `px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white border-sky-400 shadow-sm' : 'app-border bg-white/5 app-muted'}`;
       });
       renderList();
     },
