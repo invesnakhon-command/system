@@ -121,8 +121,12 @@ function stripRank(str) {
      unknownSuspect: false,
       suspects: [{ name: '', age: '', weapon: '', vehicle: '' }],
      witnesses: [{ name: '', age: '', contact: '' }],
-      cctv: '',
+          cctv: '',
       cctvNote: '',
+      woundStatus: 'ไม่พบบาดแผล',
+      familyConsent: 'ญาติไม่ติดใจ',
+      doctorOpinion: '',
+      doctorDeathHours: '',
       additionalInfo: ''
     };
   }
@@ -216,11 +220,33 @@ function buildLinePreview(folder) {
     lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
     lines.push(`👮 พงส. : ${f.investigator || '-'}`);
     lines.push(`🕵️ เวรสืบสวน : ${f.detective || '-'}`);
-    const victimAddr = App.formatAddress(f.victim.address);
+       const victimAddr = App.formatAddress(f.victim.address);
+    if (isFoundBody) {
+      lines.push(`🧑 ผู้เสียชีวิต : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
+      lines.push(`🔍 สภาพศพ : ${f.bodyCondition || '-'}`);
+      lines.push(`👁️ ผู้พบศพ : ${f.finder.name || '-'}${f.finder.age ? ` อายุ ${f.finder.age} ปี` : ''}${f.finder.phone ? ` โทร ${f.finder.phone}` : ''}`);
+      if (f.finder.address.trim()) lines.push(`🏠 ที่อยู่ผู้พบศพ : ${f.finder.address.trim()}`);
+      if (f.woundStatus === 'พบบาดแผล') {
+        const validInj = f.injuries.map(s => s.trim()).filter(Boolean);
+        lines.push(`🩹 พบบาดแผลบริเวณ :`);
+        if (validInj.length) validInj.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
+        else lines.push('-');
+      } else {
+        lines.push(`🩹 บาดแผล : ไม่พบบาดแผล`);
+      }
+      lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
+      lines.push(`👨‍👩‍👧‍👦 ญาติผู้เสียชีวิต : ${f.familyConsent || 'ญาติไม่ติดใจ'}`);
+      const docOp = (f.doctorOpinion || '').trim();
+      const docHrs = (f.doctorDeathHours || '').trim();
+      lines.push(`🩺 แพทย์เวร ชันสูตร : เบื้องต้น แพทย์เวรฯสันนิษฐานว่า ${docOp || '-'}${docHrs ? ` เสียชีวิตมาแล้ว ${docHrs} ชม.` : ''}`);
+      return lines.join('\n');
+    }
+
     lines.push(`🧑 ${is241Like ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
     if (f.victim.phone && f.victim.phone.trim()) {
       lines.push(`📞 โทร : ${f.victim.phone.trim()}`);
     }
+
     if (is241Like) {
       lines.push(`👁️ ผู้พบศพ : ${f.finder.name || '-'}${f.finder.age ? ` อายุ ${f.finder.age} ปี` : ''}${f.finder.phone ? ` โทร ${f.finder.phone}` : ''}`);
       if (f.finder.address.trim()) lines.push(`🏠 ที่อยู่ผู้พบศพ : ${f.finder.address.trim()}`);
@@ -474,15 +500,25 @@ function render() {
                 </div>
                 ${renderAddressFields('victim', f.victim.address)}
               </div>
-             <div>
-                <label class="block text-[11px] app-muted mb-1">📞 เบอร์โทร</label>
-                <input type="tel" inputmode="numeric" maxlength="11" class="field-input" value="${App.escapeHtml(f.victim.phone)}" placeholder="08x-xxxxxxx" oninput="App.incident.onPhoneInput('victim', this)" />
-              </div>
+                          ${!isFoundBody ? `
+                <div>
+                  <label class="block text-[11px] app-muted mb-1">📞 เบอร์โทร</label>
+                  <input type="tel" inputmode="numeric" maxlength="11" class="field-input" value="${App.escapeHtml(f.victim.phone)}" placeholder="08x-xxxxxxx" oninput="App.incident.onPhoneInput('victim', this)" />
+                </div>
+              ` : ''}
             </div>
 
-                       ${is241Like ? `
+            ${isFoundBody ? `
+              <!-- 5.0 (พบศพ). สภาพศพ (ต่อท้ายผู้เสียชีวิต) -->
+              <div class="tone-light ${accent}">
+                <label class="block font-bold text-sm mb-2">🔍 สภาพศพ</label>
+                <textarea rows="3" class="field-input" placeholder="รายละเอียดสภาพศพ การแต่งกาย ท่าทาง..." oninput="App.incident.updateField('bodyCondition', this.value)">${App.escapeHtml(f.bodyCondition)}</textarea>
+              </div>
+            ` : ''}
+
+            ${is241Like ? `
               <!-- 5.1 (241 / พบศพ). ผู้พบศพ -->
-              <div class="tone-light ${accent} space-y-2.5">
+              <div class="${isFoundBody ? 'tone-dark' : 'tone-light'} ${accent} space-y-2.5">
                 <div class="font-bold text-sm">👁️ ผู้พบศพ</div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div class="sm:col-span-2">
@@ -505,7 +541,71 @@ function render() {
               </div>
             ` : ''}
 
-            ${!is231Like ? `
+            ${isFoundBody ? `
+              <!-- 6 (พบศพ). บาดแผล -->
+              <div class="tone-light ${accent} space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold text-sm">🩹 บาดแผล</div>
+                  ${f.woundStatus === 'พบบาดแผล' ? `<button type="button" onclick="App.incident.addRow('injuries')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>` : ''}
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="App.incident.setWoundStatus('ไม่พบบาดแผล')"
+                    class="py-2 rounded-xl text-xs font-bold border transition ${f.woundStatus !== 'พบบาดแผล' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">
+                    ${f.woundStatus !== 'พบบาดแผล' ? '✓ ' : ''}ไม่พบบาดแผล
+                  </button>
+                  <button type="button" onclick="App.incident.setWoundStatus('พบบาดแผล')"
+                    class="py-2 rounded-xl text-xs font-bold border transition ${f.woundStatus === 'พบบาดแผล' ? 'bg-red-500/25 border-red-500 text-red-400' : 'app-border app-muted'}">
+                    ${f.woundStatus === 'พบบาดแผล' ? '✓ ' : ''}พบบาดแผล
+                  </button>
+                </div>
+                ${f.woundStatus === 'พบบาดแผล' ? `
+                  <div class="space-y-2 pt-1">
+                    ${f.injuries.map((inj, i) => `
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-xs font-bold text-indigo-300 w-5 shrink-0">${i + 1}.</span>
+                        <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(inj)}" placeholder="บริเวณที่พบบาดแผล ${i + 1}..." oninput="App.incident.updateArray('injuries', ${i}, this.value)" />
+                        ${f.injuries.length > 1 ? `<button type="button" onclick="App.incident.removeRow('injuries', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- 7 (พบศพ). พฤติการณ์ -->
+              <div class="tone-dark ${accent}">
+                <label class="block font-bold text-sm mb-2">🚷 พฤติการณ์</label>
+                <textarea rows="7" class="field-input" placeholder="รายละเอียดพฤติการณ์..." oninput="App.incident.updateField('details', this.value)">${App.escapeHtml(f.details)}</textarea>
+              </div>
+
+              <!-- 8 (พบศพ). ญาติผู้เสียชีวิต -->
+              <div class="tone-light ${accent} space-y-2">
+                <div class="font-bold text-sm">👨‍👩‍👧‍👦 ญาติผู้เสียชีวิต</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="App.incident.setFamilyConsent('ญาติไม่ติดใจ')"
+                    class="py-2 rounded-xl text-xs font-bold border transition ${f.familyConsent !== 'ญาติติดใจ' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">
+                    ${f.familyConsent !== 'ญาติติดใจ' ? '✓ ' : ''}ญาติไม่ติดใจ
+                  </button>
+                  <button type="button" onclick="App.incident.setFamilyConsent('ญาติติดใจ')"
+                    class="py-2 rounded-xl text-xs font-bold border transition ${f.familyConsent === 'ญาติติดใจ' ? 'bg-red-500/25 border-red-500 text-red-400' : 'app-border app-muted'}">
+                    ${f.familyConsent === 'ญาติติดใจ' ? '✓ ' : ''}ญาติติดใจ
+                  </button>
+                </div>
+              </div>
+
+              <!-- 9 (พบศพ). แพทย์เวร ชันสูตร -->
+              <div class="tone-dark ${accent} space-y-2.5">
+                <div class="font-bold text-sm">🩺 แพทย์เวร ชันสูตร</div>
+                <div>
+                  <label class="block text-xs font-semibold app-muted mb-1">เบื้องต้น แพทย์เวรฯสันนิษฐานว่า</label>
+                  <textarea rows="3" class="field-input" placeholder="ระบุผลการสันนิษฐานเบื้องต้นของแพทย์เวร..." oninput="App.incident.updateField('doctorOpinion', this.value)">${App.escapeHtml(f.doctorOpinion || '')}</textarea>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold whitespace-nowrap shrink-0">เสียชีวิตมาแล้ว</span>
+                  <input type="text" class="field-input w-28 text-center font-bold" value="${App.escapeHtml(f.doctorDeathHours || '')}" placeholder="เช่น 2-3" oninput="App.incident.updateField('doctorDeathHours', this.value)" />
+                  <span class="text-xs font-semibold whitespace-nowrap shrink-0">ชม.</span>
+                </div>
+              </div>
+            ` : !is231 ? `
 
              <!-- 6 (111 / อนาจาร). ทรัพย์สินที่สูญหาย หรือ ได้รับบาดเจ็บ/เสียหาย -->
               ${isAnajan ? `
@@ -674,8 +774,8 @@ function render() {
               </div>
         `}
 
-                     <!-- ข้อมูลเพิ่มเติม(ถ้ามี) (ไม่แสดงในพรีวิว LINE) -->
-            <div class="${!is231Like ? 'tone-light' : 'tone-dark'} ${accent}">
+                              <!-- ข้อมูลเพิ่มเติม(ถ้ามี) (ไม่แสดงในพรีวิว LINE) -->
+            <div class="${(!is231Like || isFoundBody) ? 'tone-light' : 'tone-dark'} ${accent}">
               <label class="block font-bold text-sm mb-2">📝 ข้อมูลเพิ่มเติม(ถ้ามี)</label>
               <textarea rows="6" class="field-input" placeholder="บันทึกข้อมูลเพิ่มเติมต่างๆ (ไม่แสดงในพรีวิวข้อความ LINE)..." oninput="App.incident.updateField('additionalInfo', this.value)">${App.escapeHtml(f.additionalInfo || '')}</textarea>
             </div>
@@ -1567,9 +1667,21 @@ updateField(key, val) {
       f.isSaved = false;
       render();
     },
-    setCctv(val) {
+       setCctv(val) {
       const f = forms[App.state.activeFolder];
       f.cctv = (f.cctv === val) ? '' : val;
+      f.isSaved = false;
+      render();
+    },
+    setWoundStatus(val) {
+      const f = forms[App.state.activeFolder];
+      f.woundStatus = val;
+      f.isSaved = false;
+      render();
+    },
+    setFamilyConsent(val) {
+      const f = forms[App.state.activeFolder];
+      f.familyConsent = val;
       f.isSaved = false;
       render();
     },
@@ -1606,16 +1718,21 @@ updateField(key, val) {
         damagedItems: folder === '111' && String(f.type || '').includes('ทำให้เสียทรัพย์')
           ? (f.damagedItems || []).map(x => x.trim()).filter(Boolean)
           : [],
-        injuries: f.injuries.map(x => x.trim()).filter(Boolean),
+             woundStatus: folder === 'พบศพ' ? (f.woundStatus || 'ไม่พบบาดแผล') : '',
+        familyConsent: folder === 'พบศพ' ? (f.familyConsent || 'ญาติไม่ติดใจ') : '',
+        doctorOpinion: folder === 'พบศพ' ? (f.doctorOpinion || '').trim() : '',
+        doctorDeathHours: folder === 'พบศพ' ? (f.doctorDeathHours || '').trim() : '',
+        injuries: (folder === 'พบศพ' && f.woundStatus !== 'พบบาดแผล') ? [] : f.injuries.map(x => x.trim()).filter(Boolean),
         details: f.details.trim(),
         bodyCondition: is241Like ? f.bodyCondition.trim() : '',
-       unknownSuspect: f.unknownSuspect,
-        suspects: f.unknownSuspect ? [] : f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim() || (s.vehicle || '').trim()),
-        witnesses: f.witnesses.filter(w => w.name.trim() || w.contact.trim()),
-        cctv: f.cctv,
-        cctvNote: f.cctvNote.trim(),
+        unknownSuspect: folder === 'พบศพ' ? false : f.unknownSuspect,
+        suspects: (folder === 'พบศพ' || f.unknownSuspect) ? [] : f.suspects.filter(s => s.name.trim() || s.age.trim() || s.weapon.trim() || (s.vehicle || '').trim()),
+        witnesses: folder === 'พบศพ' ? [] : f.witnesses.filter(w => w.name.trim() || w.contact.trim()),
+        cctv: folder === 'พบศพ' ? '' : f.cctv,
+        cctvNote: folder === 'พบศพ' ? '' : f.cctvNote.trim(),
         additionalInfo: (f.additionalInfo || '').trim()
       };
+      if (folder === 'พบศพ' && payload.victim) payload.victim.phone = '';
 
            const curUser = App.state.currentUser;
       const actor = curUser && curUser.username
@@ -1704,13 +1821,16 @@ updateField(key, val) {
         details: c.details || '',
         bodyCondition: c.bodyCondition || '',
         unknownSuspect: !!c.unknownSuspect,
-       suspects,
+              suspects,
         witnesses,
         cctv: c.cctv || '',
         cctvNote: c.cctvNote || '',
+        woundStatus: c.woundStatus || ((c.injuries || []).length ? 'พบบาดแผล' : 'ไม่พบบาดแผล'),
+        familyConsent: c.familyConsent || 'ญาติไม่ติดใจ',
+        doctorOpinion: c.doctorOpinion || '',
+        doctorDeathHours: c.doctorDeathHours || '',
         additionalInfo: c.additionalInfo || ''
       };
-
       App.state.activeFolder = folder;
       App.switchTab('incident');
       App.showToast('โหลดข้อมูลคดีมาแก้ไขแล้ว แก้เสร็จกดบันทึกเพื่ออัปเดต', 'info');
