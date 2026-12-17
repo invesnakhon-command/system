@@ -123,7 +123,8 @@ function stripRank(str) {
      witnesses: [{ name: '', age: '', contact: '' }],
           cctv: '',
       cctvNote: '',
-      woundStatus: 'ไม่พบบาดแผล',
+            woundStatus: 'ไม่พบบาดแผล',
+      lostItemStatus: 'ไม่มีทรัพย์สินสูญหาย',
       familyConsent: 'ญาติไม่ติดใจ',
       doctorOpinion: '',
       doctorDeathHours: '',
@@ -132,13 +133,20 @@ function stripRank(str) {
   }
 
   // ===== รายการหัวข้อบันทึกเหตุอื่นๆ ในปุ่มเมนู ☰ (เพิ่มหัวข้อใหม่ในอนาคตได้ที่นี่) =====
-   const EXTRA_FOLDERS = [
+    const EXTRA_FOLDERS = [
     {
       id: 'พบศพ',
       label: 'เหตุพบศพ',
       icon: '⚰️',
       desc: 'บันทึกเหตุพบศพ (หัวข้อเหมือนเหตุ 241 ทุกประการ)',
       quickTypes: ['เสียชีวิตไม่ทราบสาเหตุ', 'ผูกคอเสียชีวิต', 'จมน้ำเสียชีวิต', 'เสียชีวิตจากโรคประจำตัว']
+    },
+    {
+      id: 'บุกรุก',
+      label: 'เหตุบุกรุก',
+      icon: '🚪',
+      desc: 'บันทึกเหตุบุกรุกเคหสถาน / พื้นที่ส่วนบุคคล',
+      quickTypes: ['บุกรุกเคหสถาน', 'บุกรุกในเวลากลางคืน', 'บุกรุกและทำให้เสียทรัพย์']
     },
     {
       id: 'เหตุอื่นๆ',
@@ -266,11 +274,20 @@ function buildLinePreview(folder) {
           if (validItems.length) validItems.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
           else lines.push('-');
         }
-        if (String(f.type || '').includes('ทำให้เสียทรัพย์')) {
+               if (String(f.type || '').includes('ทำให้เสียทรัพย์')) {
           const validDamaged = (f.damagedItems || []).map(s => s.trim()).filter(Boolean);
           lines.push(`💥 ทรัพย์สินที่ได้รับความเสียหาย :`);
           if (validDamaged.length) validDamaged.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
           else lines.push('-');
+        }
+      } else if (folder === 'บุกรุก') {
+        if (f.lostItemStatus === 'มีทรัพย์สินสูญหาย') {
+          const validItems = f.items.map(s => s.trim()).filter(Boolean);
+          lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
+          if (validItems.length) validItems.forEach((it, i) => lines.push(`${i + 1}. ${it}`));
+          else lines.push('-');
+        } else {
+          lines.push(`📦 ทรัพย์สินที่สูญหาย : ไม่มีทรัพย์สินสูญหาย`);
         }
       }
       lines.push(`🚷 พฤติการณ์ : ${f.details || '-'}`);
@@ -327,10 +344,11 @@ function render() {
     const container = document.getElementById('tab-incident');
     const folder = App.state.activeFolder;
     const f = forms[folder];
-         const is111 = folder === '111';
+    const is111 = folder === '111';
     const is231 = folder === '231';
     const isAnajan = folder === 'อนาจาร';
     const isFoundBody = folder === 'พบศพ';
+    const isTrespass = folder === 'บุกรุก';
     const is231Like = is231 || isFoundBody;
     const is241Like = (is231 && f.is241) || isFoundBody;
     const extraMeta = EXTRA_FOLDERS.find(x => x.id === folder) || null;
@@ -650,7 +668,35 @@ function render() {
                         ${(f.damagedItems || []).length > 1 ? `<button type="button" onclick="App.incident.removeRow('damagedItems', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
                       </div>
                     `).join('')}
+                                   </div>
+                </div>
+              ` : isTrespass ? `
+                <div class="tone-light ${accent} space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="font-bold text-sm">📦 ทรัพย์สินที่สูญหาย</div>
+                    ${f.lostItemStatus === 'มีทรัพย์สินสูญหาย' ? `<button type="button" onclick="App.incident.addRow('items')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap shrink-0">+ เพิ่มรายการ</button>` : ''}
                   </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="App.incident.setLostItemStatus('ไม่มีทรัพย์สินสูญหาย')"
+                      class="py-2 rounded-xl text-xs font-bold border transition ${f.lostItemStatus !== 'มีทรัพย์สินสูญหาย' ? 'bg-emerald-500/25 border-emerald-500 text-emerald-400' : 'app-border app-muted'}">
+                      ${f.lostItemStatus !== 'มีทรัพย์สินสูญหาย' ? '✓ ' : ''}ไม่มีทรัพย์สินสูญหาย
+                    </button>
+                    <button type="button" onclick="App.incident.setLostItemStatus('มีทรัพย์สินสูญหาย')"
+                      class="py-2 rounded-xl text-xs font-bold border transition ${f.lostItemStatus === 'มีทรัพย์สินสูญหาย' ? 'bg-amber-500/25 border-amber-500 text-amber-400' : 'app-border app-muted'}">
+                      ${f.lostItemStatus === 'มีทรัพย์สินสูญหาย' ? '✓ ' : ''}มีทรัพย์สินสูญหาย
+                    </button>
+                  </div>
+                  ${f.lostItemStatus === 'มีทรัพย์สินสูญหาย' ? `
+                    <div class="space-y-2 pt-1">
+                      ${f.items.map((item, i) => `
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="text-xs font-bold text-indigo-300 w-5 shrink-0">${i + 1}.</span>
+                          <input type="text" class="field-input flex-1 min-w-0" value="${App.escapeHtml(item)}" placeholder="รายการทรัพย์สินที่ ${i + 1}..." oninput="App.incident.updateArray('items', ${i}, this.value)" />
+                          ${f.items.length > 1 ? `<button type="button" onclick="App.incident.removeRow('items', ${i})" class="px-2 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-xs shrink-0">✕</button>` : ''}
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
                 </div>
               ` : ''}
 
@@ -1673,9 +1719,18 @@ updateField(key, val) {
       f.isSaved = false;
       render();
     },
-    setWoundStatus(val) {
+        setWoundStatus(val) {
       const f = forms[App.state.activeFolder];
       f.woundStatus = val;
+      f.isSaved = false;
+      render();
+    },
+    setLostItemStatus(val) {
+      const f = forms[App.state.activeFolder];
+      f.lostItemStatus = val;
+      if (val === 'มีทรัพย์สินสูญหาย' && (!Array.isArray(f.items) || f.items.length === 0)) {
+        f.items = ['', '', ''];
+      }
       f.isSaved = false;
       render();
     },
@@ -1712,13 +1767,14 @@ updateField(key, val) {
         detective: f.detective.trim(),
         victim: structuredClone(f.victim),
         finder: is241Like ? structuredClone(f.finder) : null,
-        items: folder === '111' && String(f.type || '').trim() === 'ทำให้เสียทรัพย์'
+                items: (folder === '111' && String(f.type || '').trim() === 'ทำให้เสียทรัพย์') || (folder === 'บุกรุก' && f.lostItemStatus !== 'มีทรัพย์สินสูญหาย')
           ? []
           : f.items.map(x => x.trim()).filter(Boolean),
         damagedItems: folder === '111' && String(f.type || '').includes('ทำให้เสียทรัพย์')
           ? (f.damagedItems || []).map(x => x.trim()).filter(Boolean)
           : [],
-             woundStatus: folder === 'พบศพ' ? (f.woundStatus || 'ไม่พบบาดแผล') : '',
+        lostItemStatus: folder === 'บุกรุก' ? (f.lostItemStatus || 'ไม่มีทรัพย์สินสูญหาย') : '',
+        woundStatus: folder === 'พบศพ' ? (f.woundStatus || 'ไม่พบบาดแผล') : '',
         familyConsent: folder === 'พบศพ' ? (f.familyConsent || 'ญาติไม่ติดใจ') : '',
         doctorOpinion: folder === 'พบศพ' ? (f.doctorOpinion || '').trim() : '',
         doctorDeathHours: folder === 'พบศพ' ? (f.doctorDeathHours || '').trim() : '',
@@ -1826,6 +1882,7 @@ updateField(key, val) {
         cctv: c.cctv || '',
         cctvNote: c.cctvNote || '',
         woundStatus: c.woundStatus || ((c.injuries || []).length ? 'พบบาดแผล' : 'ไม่พบบาดแผล'),
+        lostItemStatus: c.lostItemStatus || ((c.items || []).length ? 'มีทรัพย์สินสูญหาย' : 'ไม่มีทรัพย์สินสูญหาย'),
         familyConsent: c.familyConsent || 'ญาติไม่ติดใจ',
         doctorOpinion: c.doctorOpinion || '',
         doctorDeathHours: c.doctorDeathHours || '',
