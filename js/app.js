@@ -168,9 +168,14 @@ App.auth = (function () {
             <div class="flex items-center gap-2 text-emerald-400 font-bold text-xs">
               <span>✅</span><span>เข้าสู่ระบบแล้ว (จดจำการใช้งานในเครื่องนี้)</span>
             </div>
-           <div class="text-base font-extrabold">${App.escapeHtml(u.fullName || '-')}</div>
+                     <div class="text-base font-extrabold">${App.escapeHtml(u.fullName || '-')}</div>
             <div class="text-xs app-muted">User (รหัสประจำตัว / รหัสวิทยุ): <b class="text-amber-400">NST ${App.escapeHtml(u.username)}</b></div>
           </div>
+          <button type="button" onclick="App.contacts.openModal()"
+            class="w-full py-2.5 px-3.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/40 font-bold text-sm transition flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2"><span>📞</span><span>สมุดเบอร์โทรศัพท์ สภ.เมืองนศ.</span></span>
+            <span class="text-xs opacity-80">${(App.state.contacts || []).length} รายชื่อ ➔</span>
+          </button>
           <div class="flex items-center justify-end gap-2 pt-1">
             <button type="button" onclick="App.auth.logout()"
               class="px-3.5 py-2 rounded-xl bg-red-600/20 text-red-400 border border-red-500/40 text-xs font-bold hover:bg-red-600/30 transition">
@@ -350,7 +355,122 @@ App.auth = (function () {
     openModal('login', true);
   }
 
-  return { openModal, updateHeaderButton, updateUserPreview, register, login, logout };
+   return { openModal, updateHeaderButton, updateUserPreview, register, login, logout };
+})();
+
+App.contacts = (function () {
+  let query = '';
+  let group = 'all';
+
+  function getGroup(pos) {
+    const p = String(pos || '');
+    if (/^(ผกก\.|รอง ผกก\.)/.test(p) && !p.includes('สอบสวน')) return 'exec';
+    if (p.includes('สอบสวน')) return 'investigator';
+    if (p.includes('สส.')) return 'detective';
+    return 'other';
+  }
+
+  function renderList() {
+    const box = document.getElementById('contacts-list-box');
+    const countEl = document.getElementById('contacts-count-badge');
+    if (!box) return;
+    const all = App.state.contacts || [];
+    const q = query.trim().toLowerCase();
+    const filtered = all.filter(c => {
+      if (group !== 'all' && getGroup(c.position) !== group) return false;
+      if (q) {
+        const hay = `${c.position || ''} ${c.name || ''} ${c.phone || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (countEl) countEl.textContent = `${filtered.length} นาย`;
+    if (!filtered.length) {
+      box.innerHTML = `<div class="text-center py-6 text-xs app-muted">${all.length ? 'ไม่พบรายชื่อตามคำค้นหา' : 'ยังไม่มีข้อมูลเบอร์โทร (ตรวจสอบแท็บ Contacts ใน Google Sheet)'}</div>`;
+      return;
+    }
+
+    box.innerHTML = filtered.map(c => {
+      const tel = String(c.phone || '').replace(/[^\d+]/g, '');
+      return `
+        <div class="p-2.5 rounded-xl border app-border bg-black/15 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-bold text-amber-400 truncate">${App.escapeHtml(c.position || '-')}</div>
+            <div class="text-sm font-bold truncate">${App.escapeHtml(c.name || '-')}</div>
+            <div class="text-xs app-muted font-mono">${App.escapeHtml(c.phone || '-')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <a href="tel:${tel}" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1">
+              <span>📞</span><span>โทร</span>
+            </a>
+            <button type="button" onclick="App.contacts.copy('${App.escapeHtml(c.phone)}')" title="คัดลอกเบอร์"
+              class="px-2.5 py-2 rounded-xl border app-border hover:border-sky-400 text-xs font-bold transition">
+              📋
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openModal() {
+    if (!App.state.currentUser) {
+      App.showToast('กรุณาเข้าสู่ระบบก่อนเปิดสมุดเบอร์โทรศัพท์', 'error');
+      return;
+    }
+    query = '';
+    group = 'all';
+    const tabs = [
+      { id: 'all', label: 'ทั้งหมด' },
+      { id: 'exec', label: 'ผู้บริหาร' },
+      { id: 'investigator', label: 'สอบสวน' },
+      { id: 'detective', label: 'สืบสวน' },
+      { id: 'other', label: 'ป./จร./อก.' }
+    ];
+    const html = `
+      <div class="space-y-3 text-sm">
+        <div class="flex items-center gap-2">
+          <input id="contacts-search-input" type="text" class="field-input flex-1"
+            placeholder="🔍 ค้นหาชื่อ, นามสกุล, ตำแหน่ง หรือเบอร์โทร..."
+            oninput="App.contacts.setQuery(this.value)" />
+          <span id="contacts-count-badge" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30 whitespace-nowrap shrink-0">0 นาย</span>
+        </div>
+        <div id="contacts-group-tabs" class="flex flex-wrap gap-1.5">
+          ${tabs.map(t => `
+            <button type="button" data-cgroup="${t.id}" onclick="App.contacts.setGroup('${t.id}')"
+              class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${t.id === 'all' ? 'bg-sky-500 text-white border-sky-500' : 'app-border app-muted'}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+        <div id="contacts-list-box" class="space-y-2 max-h-[55vh] overflow-y-auto pr-0.5"></div>
+      </div>
+    `;
+    App.openModal('📞 สมุดเบอร์ สภ.เมืองนครศรีธรรมราช', html);
+    renderList();
+  }
+
+  return {
+    openModal,
+    setQuery(val) {
+      query = val;
+      renderList();
+    },
+    setGroup(g) {
+      group = g;
+      document.querySelectorAll('#contacts-group-tabs [data-cgroup]').forEach(btn => {
+        const active = btn.dataset.cgroup === g;
+        btn.className = `px-2.5 py-1 rounded-full text-xs font-bold border transition ${active ? 'bg-sky-500 text-white border-sky-500' : 'app-border app-muted'}`;
+      });
+      renderList();
+    },
+    copy(phone) {
+      navigator.clipboard.writeText(phone)
+        .then(() => App.showToast(`คัดลอกเบอร์ ${phone} แล้ว`))
+        .catch(() => App.showToast('ไม่สามารถคัดลอกเบอร์ได้', 'error'));
+    }
+  };
 })();
 
 App._deferredInstallPrompt = null;
