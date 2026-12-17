@@ -984,15 +984,31 @@ for (let d = 1; d <= daysInMonth; d++) {
   `;
 }
 
+   function formatShortCreatorName(fullName, username) {
+    const clean = String(fullName || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return `NST ${username}`;
+    if (clean.endsWith('ฯ')) return clean;
+    const normalized = clean.replace(/\.\s+/g, '.').replace(/^(ว่าที่)\s+/g, '$1 ');
+    const parts = normalized.split(' ');
+    const shortName = parts.length > 1 && !/^(ว่าที่|หญิง)$/.test(parts[parts.length - 2])
+      ? parts.slice(0, -1).join(' ')
+      : normalized;
+    return `${shortName}ฯ`;
+  }
+
   function renderCreatorBadge(c) {
     const creator = String(c?.createdBy?.username || '').trim();
     if (!creator) return '';
     const curUser = String(App.state.currentUser?.username || '').trim();
     const isMine = !!(curUser && curUser === creator);
+    const fullName = c?.createdBy?.fullName
+      || (App.state.users || []).find(u => String(u.username || '').trim() === creator)?.fullName
+      || '';
+    const label = formatShortCreatorName(fullName, creator);
     const cls = isMine
       ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
       : 'bg-sky-500/15 text-sky-400 border-sky-500/35';
-    return `<span title="${App.escapeHtml(c.createdBy?.fullName || `NST ${creator}`)}" class="px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0 ${cls}">✍️ NST ${App.escapeHtml(creator)}</span>`;
+    return `<span title="${App.escapeHtml(fullName ? `${fullName} (NST ${creator})` : `NST ${creator}`)}" class="px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0 ${cls}">✍️ ${App.escapeHtml(label)}</span>`;
   }
 
   function canManageCase(c) {
