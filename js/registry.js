@@ -504,9 +504,12 @@ function getSquadFromReport(reportDate, reportTime) {
                   return `
                     <div onclick="App.registry.openModal('${c.id}', true)"
                       class="p-3.5 rounded-2xl border app-border border-l-4 ${leftAccent} bg-black/20 hover:border-amber-500/50 cursor-pointer transition space-y-1.5">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2 py-0.5 rounded-md text-xs font-extrabold border shrink-0 ${folderBadge(c.folder)}">เหตุ ${App.escapeHtml(c.folder || '111')}</span>
-                        <span class="font-extrabold text-sm leading-snug">${App.escapeHtml(c.type || 'ไม่ระบุประเภทเหตุ')}</span>
+                                           <div class="flex items-start justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                          <span class="px-2 py-0.5 rounded-md text-xs font-extrabold border shrink-0 ${folderBadge(c.folder)}">เหตุ ${App.escapeHtml(c.folder || '111')}</span>
+                          <span class="font-extrabold text-sm leading-snug">${App.escapeHtml(c.type || 'ไม่ระบุประเภทเหตุ')}</span>
+                        </div>
+                        ${renderCreatorBadge(c)}
                       </div>
                       <div class="text-xs app-muted leading-relaxed">
                         🎯 ${App.escapeHtml(App.formatAddress(c.location))}
@@ -948,10 +951,13 @@ for (let d = 1; d <= daysInMonth; d++) {
                   <div onclick="App.registry.openModal('${c.id}')"
                     class="${idx % 2 === 0 ? 'tone-dark' : 'tone-light'} ${c.folder === '111' ? 'accent-gold' : c.folder === '231' ? 'accent-red' : 'accent-green'} cursor-pointer hover:opacity-95 transition flex flex-col sm:flex-row gap-3 justify-between">
                     <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : c.folder === '231' ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">เหตุ ${c.folder}</span>
+                                       <div class="flex items-start justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${c.folder === '111' ? 'bg-amber-500/20 text-amber-400' : c.folder === '231' ? 'bg-red-500/20 text-red-400' : c.folder === 'อนาจาร' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-indigo-300'}">เหตุ ${c.folder}</span>
                         <span class="font-bold text-sm">${App.escapeHtml(c.type)}</span>
                       </div>
+                      ${renderCreatorBadge(c)}
+                    </div>
                     <div class="text-xs app-muted">🎯 ${App.escapeHtml(App.formatAddress(c.location))}</div>
                       <div class="text-xs">🧑 ผู้เสียหาย: ${App.escapeHtml(c.victim?.name || '-')} | 👮 เวรสืบสวน: ${App.escapeHtml(c.detective || '-')}</div>
                       ${c.folder === '111' ? `<div class="text-xs text-amber-400 truncate">📦 ทรัพย์สินที่สูญหาย: ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>` : ''}
@@ -977,6 +983,17 @@ for (let d = 1; d <= daysInMonth; d++) {
   </div>
   `;
 }
+
+  function renderCreatorBadge(c) {
+    const creator = String(c?.createdBy?.username || '').trim();
+    if (!creator) return '';
+    const curUser = String(App.state.currentUser?.username || '').trim();
+    const isMine = !!(curUser && curUser === creator);
+    const cls = isMine
+      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
+      : 'bg-sky-500/15 text-sky-400 border-sky-500/35';
+    return `<span title="${App.escapeHtml(c.createdBy?.fullName || `NST ${creator}`)}" class="px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap shrink-0 ${cls}">✍️ NST ${App.escapeHtml(creator)}</span>`;
+  }
 
   function canManageCase(c) {
     if (!c) return false;
