@@ -5,6 +5,7 @@ App.STORAGE_KEYS = {
   SUSPECTS: 'police_nst_suspects_v2',
   REPORTS: 'police_nst_reports_v1',
   USERS: 'police_nst_users_v2',
+  CONTACTS: 'police_nst_contacts_v1',
   CURRENT_USER: 'police_nst_current_user_v2',
   THEME: 'police_theme_mode'
 };
@@ -14,6 +15,7 @@ App.state = {
   suspects: [],
   reports: [],
   users: [],
+  contacts: [],
   currentUser: null,
   activeTab: 'incident',
   activeFolder: '111',
@@ -273,12 +275,20 @@ App.loadData = function () {
     App.state.reports = [];
   }
 
-  try {
+    try {
     const rawUsers = localStorage.getItem(App.STORAGE_KEYS.USERS);
     const parsedUsers = rawUsers ? JSON.parse(rawUsers) : null;
     App.state.users = Array.isArray(parsedUsers) ? parsedUsers : [];
   } catch {
     App.state.users = [];
+  }
+
+  try {
+    const rawContacts = localStorage.getItem(App.STORAGE_KEYS.CONTACTS);
+    const parsedContacts = rawContacts ? JSON.parse(rawContacts) : null;
+    App.state.contacts = Array.isArray(parsedContacts) ? parsedContacts : [];
+  } catch {
+    App.state.contacts = [];
   }
 
   try {
@@ -351,9 +361,13 @@ App.syncFromSheet = async function (silent = false) {
       App.state.cases = json.cases;
       App.saveCases();
     }
-  if (Array.isArray(json.suspects) && json.suspects.length > 0) {
+    if (Array.isArray(json.suspects) && json.suspects.length > 0) {
       App.state.suspects = json.suspects;
       App.saveSuspects();
+    }
+    if (Array.isArray(json.contacts)) {
+      App.state.contacts = json.contacts;
+      App.saveContacts();
     }
    const localUsers = Array.isArray(App.state.users) ? App.state.users : [];
     const sheetUsers = Array.isArray(json.users) ? json.users : [];
@@ -443,6 +457,29 @@ App.saveCurrentUser = function () {
 App.syncUser = function (userObj) {
   App.saveUsers();
   return App.apiPost({ action: 'upsertUser', data: userObj });
+};
+
+App.saveContacts = function () {
+  try {
+    localStorage.setItem(App.STORAGE_KEYS.CONTACTS, JSON.stringify(App.state.contacts || []));
+  } catch {}
+};
+
+App.findContactByName = function (officerName) {
+  if (!App.state.currentUser || !officerName) return null;
+  const list = App.state.contacts || [];
+  if (!list.length) return null;
+  const stripRank = (s) => String(s || '')
+    .trim()
+    .replace(/^(ว่าที่\s*)?(พล\.?\s*ต\.?\s*[อทต]\.?|พ\.?\s*ต\.?\s*[อทต]\.?|ร\.?\s*ต\.?\s*[อทต]\.?|จ\.?\s*ส\.?\s*ต\.?|ด\.?\s*ต\.?|ส\.?\s*ต\.?\s*[อทต]\.?)\s*(หญิง\s*)?/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const target = stripRank(officerName);
+  if (!target) return null;
+  const targetFirst = target.split(' ')[0];
+  return list.find(c => stripRank(c.name) === target)
+    || list.find(c => targetFirst && stripRank(c.name).split(' ')[0] === targetFirst)
+    || null;
 };
 window.App = window.App || {};
 App.BKK_AREAS = {
