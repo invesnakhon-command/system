@@ -177,7 +177,10 @@ function getSquadFromReport(reportDate, reportTime) {
     shiftObj.cases.forEach((c, idx) => {
       const repDate = App.formatThaiDate ? App.formatThaiDate(c.reportDate, true) : (c.reportDate || '-');
       const incDate = App.formatThaiDate ? App.formatThaiDate(c.incidentDate, true) : (c.incidentDate || '-');
-      const victimLabel = (c.folder === '231' && c.is241) ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย';
+          const isFoundBody = c.folder === 'พบศพ';
+      const is231Like = c.folder === '231' || isFoundBody;
+      const is241Like = (c.folder === '231' && c.is241) || isFoundBody;
+      const victimLabel = is241Like ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย';
       const victimAddr = App.formatAddress ? App.formatAddress(c.victim?.address) : '-';
       const cctvLabel = c.cctv === 'มีกล้อง'
         ? 'มีกล้องวงจรปิด'
@@ -187,7 +190,9 @@ function getSquadFromReport(reportDate, reportTime) {
 
       const rawType = (c.type || 'ไม่ระบุประเภทเหตุ').trim();
       let titleText = '';
-      if (c.folder === '231') {
+      if (isFoundBody) {
+        titleText = rawType.startsWith('เหตุ') ? rawType : `เหตุพบศพ (${rawType})`;
+      } else if (c.folder === '231') {
         const prefix231 = c.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย';
         titleText = rawType.startsWith('เหตุ') ? rawType : `${prefix231} (${rawType})`;
       } else {
@@ -195,7 +200,7 @@ function getSquadFromReport(reportDate, reportTime) {
       }
 
       lines.push(`      ⛔${idx + 1}.${titleText}`);
-     lines.push(`⏰รับแจ้งเหตุ วันที่ ${repDate}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`);
+      lines.push(`⏰รับแจ้งเหตุ วันที่ ${repDate}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`);
       lines.push(`📆เหตุเกิด วันที่ ${formatIncidentPeriod(c)}`);
       lines.push(`🛡️สถานที่เกิดเหตุ ${App.formatAddress ? App.formatAddress(c.location) : '-'}`);
       lines.push(`👱‍♂️${victimLabel} ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${victimAddr && victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
@@ -203,7 +208,7 @@ function getSquadFromReport(reportDate, reportTime) {
         lines.push(`📲เบอร์โทร ${c.victim.phone.trim()}`);
       }
 
-      if (c.folder === '231' && c.is241) {
+      if (is241Like) {
         lines.push(`👁️ผู้พบศพ ${c.finder?.name || '-'}${c.finder?.age ? ` อายุ ${c.finder.age} ปี` : ''}${c.finder?.phone ? ` โทร ${c.finder.phone}` : ''}`);
         if (c.finder?.address && c.finder.address.trim()) {
           lines.push(`🏠ที่อยู่ผู้พบศพ ${c.finder.address.trim()}`);
@@ -257,10 +262,10 @@ function getSquadFromReport(reportDate, reportTime) {
 
       lines.push(`📕พฤติการณ์ ${c.details || '-'}`);
 
-      if (c.folder === '231' && c.is241 && c.bodyCondition) {
+           if (is241Like && c.bodyCondition) {
         lines.push(`🔍สภาพศพ ${c.bodyCondition}`);
       }
-      if (c.folder === '231' && (c.witnesses || []).length) {
+      if (is231Like && (c.witnesses || []).length) {
         const wit = c.witnesses
           .map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`)
           .join(' / ');
@@ -269,7 +274,7 @@ function getSquadFromReport(reportDate, reportTime) {
 
       lines.push(`▶️กล้องวงจรปิด ${cctvLabel}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
 
-      if (c.folder !== '231') {
+      if (!is231Like) {
         const validSus = (c.suspects || []).filter(s => (s.name || '').trim() || (s.age || '').trim() || (s.vehicle || '').trim());
         if (validSus.length) {
           const sus = validSus
@@ -950,16 +955,16 @@ function openModal(id, readOnly = false) {
           <div class="sm:col-span-2"><b>🎯 สถานที่:</b> ${App.escapeHtml(App.formatAddress(c.location))}</div>
           <div><b>👮 พงส.:</b> ${App.escapeHtml(c.investigator || '-')}</div>
           <div><b>🕵️ เวรสืบสวน:</b> ${App.escapeHtml(c.detective || '-')}</div>
-         <div class="sm:col-span-2"><b>🧑 ${c.folder === '231' && c.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}:</b> ${App.escapeHtml(c.victim?.name || '-')} ${c.victim?.phone ? `(โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
+               <div class="sm:col-span-2"><b>🧑 ${(c.folder === '231' && c.is241) || c.folder === 'พบศพ' ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}:</b> ${App.escapeHtml(c.victim?.name || '-')} ${c.victim?.phone ? `(โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
          <div class="sm:col-span-2"><b>🏠 ที่อยู่:</b> ${App.escapeHtml(App.formatAddress(c.victim?.address))}</div>
-          ${c.folder === '231' && c.is241 ? `<div class="sm:col-span-2"><b>👁️ ผู้พบศพ:</b> ${App.escapeHtml(c.finder?.name || '-')}${c.finder?.age ? ` อายุ ${App.escapeHtml(c.finder.age)} ปี` : ''}${c.finder?.phone ? ` (โทร ${App.escapeHtml(c.finder.phone)})` : ''}${c.finder?.address ? ` • ที่อยู่: ${App.escapeHtml(c.finder.address)}` : ''}</div>` : ''}
+          ${(c.folder === '231' && c.is241) || c.folder === 'พบศพ' ? `<div class="sm:col-span-2"><b>👁️ ผู้พบศพ:</b> ${App.escapeHtml(c.finder?.name || '-')}${c.finder?.age ? ` อายุ ${App.escapeHtml(c.finder.age)} ปี` : ''}${c.finder?.phone ? ` (โทร ${App.escapeHtml(c.finder.phone)})` : ''}${c.finder?.address ? ` • ที่อยู่: ${App.escapeHtml(c.finder.address)}` : ''}</div>` : ''}
   ${c.folder === '111'
             ? `${(String(c.type || '').trim() === 'ทำให้เสียทรัพย์' && !(c.items || []).length) ? '' : `<div class="sm:col-span-2"><b>📦 ทรัพย์สินที่สูญหาย:</b> ${App.escapeHtml((c.items || []).join(', ') || '-')}</div>`}${(String(c.type || '').includes('ทำให้เสียทรัพย์') || (c.damagedItems || []).length) ? `<div class="sm:col-span-2"><b>💥 ทรัพย์สินที่ได้รับความเสียหาย:</b> ${App.escapeHtml((c.damagedItems || []).join(', ') || '-')}</div>` : ''}`
             : c.folder === 'อนาจาร'
               ? `<div class="sm:col-span-2"><b>🩹 ได้รับบาดเจ็บ/เสียหาย:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`
-              : `<div class="sm:col-span-2"><b>🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'บาดเจ็บ'}:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
+              : `<div class="sm:col-span-2"><b>🩹 ${c.is241 || c.folder === 'พบศพ' ? 'พบบาดแผลบริเวณ' : 'บาดเจ็บ'}:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
         <div class="sm:col-span-2"><b>🚷 พฤติการณ์:</b> ${App.escapeHtml(c.details || '-')}</div>
-          ${c.folder === '231' && c.is241 ? `<div class="sm:col-span-2"><b>🔍 สภาพศพ:</b> ${App.escapeHtml(c.bodyCondition || '-')}</div>` : ''}
+          ${(c.folder === '231' && c.is241) || c.folder === 'พบศพ' ? `<div class="sm:col-span-2"><b>🔍 สภาพศพ:</b> ${App.escapeHtml(c.bodyCondition || '-')}</div>` : ''}
                 <div class="sm:col-span-2"><b>📹 กล้อง CCTV:</b> ${App.escapeHtml(c.cctv)} ${c.cctvNote ? `(${App.escapeHtml(c.cctvNote)})` : ''}</div>
           ${c.additionalInfo ? `<div class="sm:col-span-2 whitespace-pre-wrap"><b>📝 ข้อมูลเพิ่มเติม:</b> ${App.escapeHtml(c.additionalInfo)}</div>` : ''}
           ${(c.createdBy?.username || c.updatedBy?.username) ? `
@@ -1091,27 +1096,30 @@ return {
         }
       }
     },
-   copyCaseLine(id) {
+      copyCaseLine(id) {
       const c = App.state.cases.find(x => x.id === id);
       if (!c) return;
+      const isFoundBody = c.folder === 'พบศพ';
+      const is231Like = c.folder === '231' || isFoundBody;
+      const is241Like = (c.folder === '231' && c.is241) || isFoundBody;
       const lines = [
-      `⛔ ${c.folder !== '231' ? 'เหตุ' : (c.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย')} : ${c.type || '-'}`,
+        `⛔ ${isFoundBody ? 'เหตุพบศพ' : c.folder !== '231' ? 'เหตุ' : (c.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย')} : ${c.type || '-'}`,
         `⏰ เหตุเกิด : ${formatIncidentPeriod(c)}`,
         `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`,
-    `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
+        `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
         `👮 พงส. : ${c.investigator || '-'}`,
-      `🕵️ เวรสืบสวน : ${c.detective || '-'}`,
- `🧑 ${c.folder === '231' && c.is241 ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${App.formatAddress(c.victim?.address) !== '-' ? ` ที่อยู่ ${App.formatAddress(c.victim?.address)}` : ''}`,
-      ...(c.victim?.phone && c.victim.phone.trim() ? [`📞 โทร : ${c.victim.phone.trim()}`] : [])
+        `🕵️ เวรสืบสวน : ${c.detective || '-'}`,
+        `🧑 ${is241Like ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${App.formatAddress(c.victim?.address) !== '-' ? ` ที่อยู่ ${App.formatAddress(c.victim?.address)}` : ''}`,
+        ...(c.victim?.phone && c.victim.phone.trim() ? [`📞 โทร : ${c.victim.phone.trim()}`] : [])
       ];
-      if (c.folder === '231' && c.is241) {
+      if (is241Like) {
         lines.push(`👁️ ผู้พบศพ : ${c.finder?.name || '-'}${c.finder?.age ? ` อายุ ${c.finder.age} ปี` : ''}${c.finder?.phone ? ` โทร ${c.finder.phone}` : ''}`);
         if (c.finder?.address?.trim()) lines.push(`🏠 ที่อยู่ผู้พบศพ : ${c.finder.address.trim()}`);
       }
-   if (c.folder !== '231') {
+      if (!is231Like) {
         if (c.folder === 'อนาจาร') {
           lines.push(`🩹 ได้รับบาดเจ็บ/เสียหาย : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
-    } else {
+        } else if (c.folder === '111') {
           const isOnlyDamaged = String(c.type || '').trim() === 'ทำให้เสียทรัพย์' && !(c.items || []).length;
           if (!isOnlyDamaged) {
             lines.push(`📦 ทรัพย์สินที่สูญหาย : ${(c.items || []).length ? c.items.join(', ') : '-'}`);
@@ -1122,9 +1130,9 @@ return {
         }
         lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
       } else {
-        lines.push(`🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ'} : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
+        lines.push(`🩹 ${is241Like ? 'พบบาดแผลบริเวณ' : 'ได้รับบาดเจ็บ บริเวณ'} : ${(c.injuries || []).length ? c.injuries.join(', ') : '-'}`);
         lines.push(`🚷 พฤติการณ์ : ${c.details || '-'}`);
-        if (c.is241) {
+        if (is241Like) {
           lines.push(`🔍 สภาพศพ : ${c.bodyCondition || '-'}`);
         }
         const wit = (c.witnesses || []).map(w => `${w.name || '-'}${w.age ? ` (${w.age} ปี)` : ''}${w.contact ? ` ${w.contact}` : ''}`).join(' / ');
@@ -1137,7 +1145,7 @@ return {
           : (c.cctv || '-');
       lines.push(`📹 กล้องวงจรปิด : ${cctvLabel}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
 
-      if (c.folder !== '231') {
+      if (!is231Like) {
         const validSus = (c.suspects || []).filter(s => (s.name || '').trim() || (s.age || '').trim() || (s.vehicle || '').trim());
         if (validSus.length) {
           const sus = validSus.map(s => `${(s.name || '').trim() || 'ไม่ทราบชื่อ'}${(s.age || '').trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`).join(', ');
