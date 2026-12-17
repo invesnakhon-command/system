@@ -116,6 +116,7 @@ if (tabName === 'dashboard') App.dashboard.render();
 App._modalLocked = false;
 
 App.openModal = function (title, html, locked = false) {
+  if (App.contacts && App.contacts.cleanupViewport) App.contacts.cleanupViewport();
   App._modalLocked = !!locked;
   document.getElementById('modal-title').textContent = title;
   document.getElementById('modal-body').innerHTML = html;
@@ -126,6 +127,7 @@ App.openModal = function (title, html, locked = false) {
 
 App.closeModal = function (force = false) {
   if (App._modalLocked && !force) return;
+  if (App.contacts && App.contacts.cleanupViewport) App.contacts.cleanupViewport();
   App._modalLocked = false;
   const closeBtn = document.querySelector('#app-modal button[onclick="App.closeModal()"]');
   if (closeBtn) closeBtn.classList.remove('hidden');
@@ -412,6 +414,7 @@ App.auth = (function () {
 App.contacts = (function () {
   let query = '';
   let group = 'all';
+  let viewportHandler = null;
 
   function getGroup(pos) {
     const p = String(pos || '');
@@ -446,6 +449,72 @@ App.contacts = (function () {
     };
   }
 
+  function syncViewport() {
+    const modal = document.getElementById('app-modal');
+    const listBox = document.getElementById('contacts-list-box');
+    if (!modal || modal.classList.contains('hidden') || !listBox) return;
+
+    const vv = window.visualViewport;
+    const vh = vv ? vv.height : window.innerHeight;
+    const vTop = vv ? vv.offsetTop : 0;
+
+    modal.style.alignItems = 'flex-start';
+    modal.style.paddingTop = 'max(0.75rem, env(safe-area-inset-top))';
+    modal.style.height = `${Math.round(vh)}px`;
+    modal.style.top = `${Math.round(vTop)}px`;
+    modal.style.bottom = 'auto';
+
+    if (modal.firstElementChild) {
+      modal.firstElementChild.style.maxHeight = `${Math.max(220, Math.round(vh - 20))}px`;
+    }
+
+    const rect = listBox.getBoundingClientRect();
+    const avail = Math.max(120, Math.round((vTop + vh) - rect.top - 22));
+    listBox.style.maxHeight = `${avail}px`;
+  }
+
+  function cleanupViewport() {
+    if (viewportHandler) {
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', viewportHandler);
+        window.visualViewport.removeEventListener('scroll', viewportHandler);
+      }
+      window.removeEventListener('resize', viewportHandler);
+      viewportHandler = null;
+    }
+    const modal = document.getElementById('app-modal');
+    if (modal) {
+      modal.style.alignItems = '';
+      modal.style.paddingTop = '';
+      modal.style.height = '';
+      modal.style.top = '';
+      modal.style.bottom = '';
+      if (modal.firstElementChild) {
+        modal.firstElementChild.style.maxHeight = '';
+      }
+    }
+  }
+
+  function bindViewport() {
+    cleanupViewport();
+    viewportHandler = () => window.requestAnimationFrame(syncViewport);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', viewportHandler);
+      window.visualViewport.addEventListener('scroll', viewportHandler);
+    }
+    window.addEventListener('resize', viewportHandler);
+    syncViewport();
+    setTimeout(syncViewport, 120);
+    setTimeout(syncViewport, 320);
+  }
+
+  function dismissKeyboard() {
+    const input = document.getElementById('contacts-search-input');
+    if (input && document.activeElement === input) {
+      input.blur();
+    }
+  }
+
   function renderList() {
     const box = document.getElementById('contacts-list-box');
     const countEl = document.getElementById('contacts-count-badge');
@@ -463,7 +532,7 @@ App.contacts = (function () {
 
     if (countEl) countEl.textContent = `${filtered.length} นาย`;
     if (!filtered.length) {
-      box.innerHTML = `<div class="text-center py-8 text-xs app-muted rounded-2xl border app-border bg-white/5">${all.length ? 'ไม่พบรายชื่อตามคำค้นหา' : 'ยังไม่มีข้อมูลเบอร์โทร (ตรวจสอบแท็บ Contacts ใน Google Sheet)'}</div>`;
+      box.innerHTML = `<div class="text-center py-6 text-xs app-muted rounded-2xl border app-border bg-white/5">${all.length ? 'ไม่พบรายชื่อตามคำค้นหา' : 'ยังไม่มีข้อมูลเบอร์โทร (ตรวจสอบแท็บ Contacts ใน Google Sheet)'}</div>`;
       return;
     }
 
@@ -510,48 +579,74 @@ App.contacts = (function () {
       { id: 'other', label: '🛡️ ป./จร./อก.' }
     ];
     const html = `
-      <div class="relative overflow-hidden -m-1 p-3 rounded-2xl border border-sky-400/25 bg-gradient-to-br from-sky-500/15 via-indigo-500/10 to-emerald-500/10 space-y-3 text-sm">
+      <div class="relative overflow-hidden -m-1 p-3 rounded-2xl border border-sky-400/25 bg-gradient-to-br from-sky-500/15 via-indigo-500/10 to-emerald-500/10 space-y-2.5 text-sm">
         <div class="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-sky-400/20 blur-3xl"></div>
         <div class="pointer-events-none absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-indigo-500/20 blur-3xl"></div>
 
-        <div class="relative z-10 space-y-3">
+        <div class="relative z-10 space-y-2.5">
           <div class="flex items-center gap-2">
-            <input id="contacts-search-input" type="text" class="field-input flex-1 !rounded-xl"
-              placeholder="🔍 พิมพ์ชื่อ, ตำแหน่ง หรือเบอร์โทร..."
-              oninput="App.contacts.setQuery(this.value)" />
-            <span id="contacts-count-badge" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/35 whitespace-nowrap shrink-0">0 นาย</span>
+            <div class="relative flex-1 min-w-0">
+              <input id="contacts-search-input" type="text" enterkeyhint="search"
+                class="field-input w-full !rounded-xl !text-[16px] pr-8"
+                placeholder="🔍 พิมพ์ชื่อ, ตำแหน่ง หรือเบอร์โทร..."
+                oninput="App.contacts.setQuery(this.value)"
+                onfocus="App.contacts.syncViewport()"
+                onkeydown="if(event.key==='Enter'){this.blur();}" />
+              <button id="contacts-clear-btn" type="button" onclick="App.contacts.clearQuery()"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center justify-center">
+                ✕
+              </button>
+            </div>
+            <span id="contacts-count-badge" class="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/35 whitespace-nowrap shrink-0">0 นาย</span>
           </div>
 
-          <div id="contacts-group-tabs" class="flex flex-wrap gap-1.5">
+          <div id="contacts-group-tabs" class="flex flex-nowrap overflow-x-auto gap-1.5 pb-0.5">
             ${tabs.map(t => `
               <button type="button" data-cgroup="${t.id}" onclick="App.contacts.setGroup('${t.id}')"
-                class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${t.id === 'all' ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white border-sky-400 shadow-sm' : 'app-border bg-white/5 app-muted'}">
+                class="px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap shrink-0 transition ${t.id === 'all' ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white border-sky-400 shadow-sm' : 'app-border bg-white/5 app-muted'}">
                 ${t.label}
               </button>
             `).join('')}
           </div>
 
-          <div id="contacts-list-box" class="space-y-2.5 max-h-[54vh] overflow-y-auto pr-0.5"></div>
+          <div id="contacts-list-box" ontouchmove="App.contacts.dismissKeyboard()"
+            class="space-y-2 overflow-y-auto overscroll-contain pr-0.5"></div>
         </div>
       </div>
     `;
     App.openModal('📞 สมุดเบอร์ สภ.เมืองนครศรีธรรมราช', html);
     renderList();
+    bindViewport();
   }
 
   return {
     openModal,
+    syncViewport,
+    cleanupViewport,
+    dismissKeyboard,
     setQuery(val) {
       query = val;
+      const hasQuery = query.trim().length > 0;
+      const tabsEl = document.getElementById('contacts-group-tabs');
+      const clearBtn = document.getElementById('contacts-clear-btn');
+      if (tabsEl) tabsEl.classList.toggle('hidden', hasQuery);
+      if (clearBtn) clearBtn.classList.toggle('hidden', !hasQuery);
       renderList();
+      syncViewport();
+    },
+    clearQuery() {
+      const input = document.getElementById('contacts-search-input');
+      if (input) input.value = '';
+      this.setQuery('');
     },
     setGroup(g) {
       group = g;
       document.querySelectorAll('#contacts-group-tabs [data-cgroup]').forEach(btn => {
         const active = btn.dataset.cgroup === g;
-        btn.className = `px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white border-sky-400 shadow-sm' : 'app-border bg-white/5 app-muted'}`;
+        btn.className = `px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap shrink-0 transition ${active ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white border-sky-400 shadow-sm' : 'app-border bg-white/5 app-muted'}`;
       });
       renderList();
+      syncViewport();
     },
     copy(phone) {
       navigator.clipboard.writeText(phone)
