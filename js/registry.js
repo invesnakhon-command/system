@@ -202,7 +202,7 @@ function getSquadFromReport(reportDate, reportTime) {
       lines.push(`      ⛔${idx + 1}.${titleText}`);
       lines.push(`⏰รับแจ้งเหตุ วันที่ ${repDate}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`);
       lines.push(`📆เหตุเกิด วันที่ ${formatIncidentPeriod(c)}`);
-      lines.push(`🛡️สถานที่เกิดเหตุ ${App.formatAddress ? App.formatAddress(c.location) : '-'}`);
+           lines.push(`🛡️${isFoundBody ? 'สถานที่พบศพ' : 'สถานที่เกิดเหตุ'} ${App.formatAddress ? App.formatAddress(c.location) : '-'}`);
            lines.push(`👱‍♂️${victimLabel} ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${victimAddr && victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
       if (!isFoundBody && c.victim?.phone && c.victim.phone.trim()) {
         lines.push(`📲เบอร์โทร ${c.victim.phone.trim()}`);
@@ -979,7 +979,7 @@ function openModal(id, readOnly = false) {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs p-3 rounded-xl border app-border">
         <div><b>⏰ เหตุเกิด:</b> ${App.escapeHtml(formatIncidentPeriod(c))}</div>
           <div><b>🚨 รับแจ้ง:</b> ${App.formatThaiDate(c.reportDate, true)} ${c.reportTime || '-'} น.</div>
-          <div class="sm:col-span-2"><b>🎯 สถานที่:</b> ${App.escapeHtml(App.formatAddress(c.location))}</div>
+          <div class="sm:col-span-2"><b>🎯 ${c.folder === 'พบศพ' ? 'สถานที่พบศพ' : 'สถานที่'}:</b> ${App.escapeHtml(App.formatAddress(c.location))}</div>
           <div><b>👮 พงส.:</b> ${App.escapeHtml(c.investigator || '-')}</div>
           <div><b>🕵️ เวรสืบสวน:</b> ${App.escapeHtml(c.detective || '-')}</div>
                         <div class="sm:col-span-2"><b>🧑 ${(c.folder === '231' && c.is241) || c.folder === 'พบศพ' ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'}:</b> ${App.escapeHtml(c.victim?.name || '-')}${c.folder !== 'พบศพ' && c.victim?.phone ? ` (โทร ${App.escapeHtml(c.victim.phone)})` : ''}</div>
@@ -1139,7 +1139,7 @@ return {
         `⛔ ${isFoundBody ? 'เหตุพบศพ' : c.folder !== '231' ? 'เหตุ' : (c.is241 ? 'เหตุฆ่าผู้อื่น' : 'เหตุทำร้ายร่างกาย')} : ${c.type || '-'}`,
         `⏰ เหตุเกิด : ${formatIncidentPeriod(c)}`,
         `🚨 รับแจ้ง : ${App.formatThaiDate(c.reportDate, true)}${c.reportTime ? ` เวลา ${c.reportTime} น.` : ''}`,
-        `🎯 สถานที่เกิดเหตุ : ${App.formatAddress(c.location)}`,
+               `🎯 ${isFoundBody ? 'สถานที่พบศพ' : 'สถานที่เกิดเหตุ'} : ${App.formatAddress(c.location)}`,
         `👮 พงส. : ${c.investigator || '-'}`,
         `🕵️ เวรสืบสวน : ${c.detective || '-'}`,
                 `🧑 ${is241Like ? 'ผู้เสียชีวิต' : 'ผู้เสียหาย'} : ${c.victim?.name || '-'}${c.victim?.age ? ` อายุ ${c.victim.age} ปี` : ''}${App.formatAddress(c.victim?.address) !== '-' ? ` ที่อยู่ ${App.formatAddress(c.victim?.address)}` : ''}`,
