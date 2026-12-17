@@ -981,6 +981,7 @@ for (let d = 1; d <= daysInMonth; d++) {
 function openModal(id, readOnly = false) {
     const c = App.state.cases.find(x => x.id === id);
     if (!c) return;
+    if (App.isCommander && App.isCommander()) readOnly = true;
     confirmDeleteId = null;
 
     const html = `
