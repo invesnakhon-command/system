@@ -960,9 +960,16 @@ function openModal(id, readOnly = false) {
               : `<div class="sm:col-span-2"><b>🩹 ${c.is241 ? 'พบบาดแผลบริเวณ' : 'บาดเจ็บ'}:</b> ${App.escapeHtml((c.injuries || []).join(', ') || '-')}</div>`}
         <div class="sm:col-span-2"><b>🚷 พฤติการณ์:</b> ${App.escapeHtml(c.details || '-')}</div>
           ${c.folder === '231' && c.is241 ? `<div class="sm:col-span-2"><b>🔍 สภาพศพ:</b> ${App.escapeHtml(c.bodyCondition || '-')}</div>` : ''}
-         <div class="sm:col-span-2"><b>📹 กล้อง CCTV:</b> ${App.escapeHtml(c.cctv)} ${c.cctvNote ? `(${App.escapeHtml(c.cctvNote)})` : ''}</div>
+                <div class="sm:col-span-2"><b>📹 กล้อง CCTV:</b> ${App.escapeHtml(c.cctv)} ${c.cctvNote ? `(${App.escapeHtml(c.cctvNote)})` : ''}</div>
           ${c.additionalInfo ? `<div class="sm:col-span-2 whitespace-pre-wrap"><b>📝 ข้อมูลเพิ่มเติม:</b> ${App.escapeHtml(c.additionalInfo)}</div>` : ''}
+          ${(c.createdBy?.username || c.updatedBy?.username) ? `
+            <div class="sm:col-span-2 pt-2 mt-1 border-t app-border text-[11px] app-muted space-y-0.5">
+              ${c.createdBy?.username ? `<div>✍️ <b>บันทึกโดย:</b> <span class="text-emerald-400 font-semibold">NST ${App.escapeHtml(c.createdBy.username)}</span>${c.createdBy.fullName ? ` (${App.escapeHtml(c.createdBy.fullName)})` : ''}</div>` : ''}
+              ${c.updatedBy?.username ? `<div>✏️ <b>แก้ไขล่าสุดโดย:</b> <span class="text-amber-400 font-semibold">NST ${App.escapeHtml(c.updatedBy.username)}</span>${c.updatedBy.fullName ? ` (${App.escapeHtml(c.updatedBy.fullName)})` : ''}</div>` : ''}
+            </div>
+          ` : ''}
         </div>
+
      <div class="flex flex-wrap justify-end gap-2 pt-2">
           <button onclick="App.registry.copyCaseLine('${c.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">📋 คัดลอกส่ง LINE</button>
           ${!readOnly ? `
