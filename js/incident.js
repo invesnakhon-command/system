@@ -1508,15 +1508,26 @@ updateField(key, val) {
         additionalInfo: (f.additionalInfo || '').trim()
       };
 
+           const curUser = App.state.currentUser;
+      const actor = curUser && curUser.username
+        ? { username: String(curUser.username).trim(), fullName: curUser.fullName || '', at: new Date().toISOString() }
+        : null;
+
       const existingIdx = App.state.cases.findIndex(c => c.id === payload.id);
       if (existingIdx >= 0) {
-        payload.status = App.state.cases[existingIdx].status;
+        const oldCase = App.state.cases[existingIdx];
+        payload.status = oldCase.status;
+        payload.createdBy = oldCase.createdBy || null;
+        payload.updatedBy = actor || oldCase.updatedBy || null;
         App.state.cases[existingIdx] = payload;
         App.showToast('อัปเดตข้อมูลคดีเรียบร้อยแล้ว');
       } else {
+        payload.createdBy = actor;
+        payload.updatedBy = null;
         App.state.cases.unshift(payload);
         App.showToast('บันทึกข้อมูลคดีใหม่สำเร็จ ปลดล็อกปุ่มคัดลอกแล้ว');
       }
+
 
      f.savedId = payload.id;
       f.isSaved = true;
