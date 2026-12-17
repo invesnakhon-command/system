@@ -44,7 +44,30 @@ App.updateTotalBadge = function () {
   badge.classList.toggle('hidden', App.state.activeTab !== 'registry');
 };
 
+App.isCommander = function () {
+  const u = App.state.currentUser;
+  return !!(u && /^\d{1,2}$/.test(String(u.username || '').trim()));
+};
+
+App.applyRoleUI = function () {
+  const isCmd = App.isCommander();
+  document.querySelectorAll('[data-tab="incident"]').forEach(btn => {
+    btn.classList.toggle('hidden', isCmd);
+  });
+  const mobileNav = document.getElementById('mobile-nav');
+  if (mobileNav) {
+    mobileNav.classList.toggle('grid-cols-4', isCmd);
+    mobileNav.classList.toggle('grid-cols-5', !isCmd);
+  }
+  if (isCmd && App.state.activeTab === 'incident') {
+    App.switchTab('registry');
+  }
+};
+
 App.switchTab = function (tabName) {
+  if (tabName === 'incident' && App.isCommander()) {
+    tabName = 'registry';
+  }
   App.state.activeTab = tabName;
 
  const mobileNav = document.getElementById('mobile-nav');
@@ -287,10 +310,11 @@ App.auth = (function () {
     App.state.users.push(userObj);
     App.syncUser(userObj);
 
-   App.state.currentUser = { username, fullName };
+      App.state.currentUser = { username, fullName };
     App.saveCurrentUser();
     updateHeaderButton();
-   App.closeModal(true);
+    App.applyRoleUI();
+    App.closeModal(true);
     App.showToast(`ลงทะเบียนสำเร็จ เข้าสู่ระบบด้วย NST ${username} แล้ว`);
   }
 
@@ -308,9 +332,10 @@ App.auth = (function () {
       return App.showToast('รหัสผ่าน 4 หลักไม่ถูกต้อง', 'error');
     }
 
-App.state.currentUser = { username: found.username, fullName: found.fullName };
+    App.state.currentUser = { username: found.username, fullName: found.fullName };
     App.saveCurrentUser();
     updateHeaderButton();
+    App.applyRoleUI();
     App.closeModal(true);
     App.showToast(`ยินดีต้อนรับ ${found.fullName}`);
   }
@@ -319,6 +344,7 @@ App.state.currentUser = { username: found.username, fullName: found.fullName };
     App.state.currentUser = null;
     App.saveCurrentUser();
     updateHeaderButton();
+    App.applyRoleUI();
     App.closeModal(true);
     App.showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
     openModal('login', true);
@@ -336,8 +362,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
 document.addEventListener('DOMContentLoaded', () => {
   App.loadData();
   App.auth.updateHeaderButton();
+  App.applyRoleUI();
   App.applyTheme(App.state.theme);
-  App.switchTab('incident');
+  App.switchTab(App.isCommander() ? 'registry' : 'incident');
   App.syncFromSheet(true);
 
   // เด้งหน้าลงทะเบียนทันทีหากยังไม่ได้ลงทะเบียน (ข้ามเฉพาะตอนเปิดในแชท LINE เพื่อให้กดปุ่มเปิดเบราว์เซอร์ได้ก่อน)
