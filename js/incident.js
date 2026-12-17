@@ -217,7 +217,7 @@ function buildLinePreview(folder) {
     const incEnd = f.isContinuousTime && incEndParts.length ? ` ถึง ${incEndParts.join(' ')}` : '';
     lines.push(`⏰ เหตุเกิด : ${incStart}${incEnd}`.trim());
     lines.push(`🚨 รับแจ้ง : ${f.reportDate ? App.formatThaiDate(f.reportDate, true) : '-'} ${f.reportTime ? 'เวลา ' + f.reportTime + ' น.' : ''}`.trim());
-    lines.push(`🎯 สถานที่เกิดเหตุ : ${App.formatAddress(f.location)}`);
+    lines.push(`🎯 ${isFoundBody ? 'สถานที่พบศพ' : 'สถานที่เกิดเหตุ'} : ${App.formatAddress(f.location)}`);
     lines.push(`👮 พงส. : ${f.investigator || '-'}`);
     lines.push(`🕵️ เวรสืบสวน : ${f.detective || '-'}`);
        const victimAddr = App.formatAddress(f.victim.address);
@@ -456,9 +456,9 @@ function render() {
               </div>
             </div>
 
-            <!-- 3. สถานที่เกิดเหตุ -->
+                       <!-- 3. สถานที่เกิดเหตุ / สถานที่พบศพ -->
             <div class="tone-dark ${accent}">
-              <div class="font-bold text-sm mb-2">🎯 สถานที่เกิดเหตุ</div>
+              <div class="font-bold text-sm mb-2">🎯 ${isFoundBody ? 'สถานที่พบศพ' : 'สถานที่เกิดเหตุ'}</div>
               ${renderAddressFields('location', f.location)}
             </div>
 
