@@ -978,10 +978,19 @@ for (let d = 1; d <= daysInMonth; d++) {
   `;
 }
 
-function openModal(id, readOnly = false) {
+  function canManageCase(c) {
+    if (!c) return false;
+    if (App.isCommander && App.isCommander()) return false;
+    const curUser = String(App.state.currentUser?.username || '').trim();
+    const creator = String(c.createdBy?.username || '').trim();
+    if (!curUser || !creator) return false;
+    return curUser === creator;
+  }
+
+  function openModal(id, readOnly = false) {
     const c = App.state.cases.find(x => x.id === id);
     if (!c) return;
-    if (App.isCommander && App.isCommander()) readOnly = true;
+    if (!canManageCase(c)) readOnly = true;
     confirmDeleteId = null;
 
     const html = `
@@ -1085,9 +1094,13 @@ return {
         if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     },
-    editCase(id) {
+        editCase(id) {
       const c = App.state.cases.find(x => x.id === id);
       if (!c) return;
+      if (!canManageCase(c)) {
+        App.showToast('แก้ไขได้เฉพาะผู้ที่บันทึกเหตุนี้เท่านั้น', 'error');
+        return;
+      }
       App.closeModal();
       App.incident.loadCaseForEdit(c);
     },
@@ -1248,7 +1261,12 @@ return {
         .then(() => App.showToast('คัดลอกรายงาน LINE แล้ว'))
         .catch(() => App.showToast('ไม่สามารถคัดลอกได้ กรุณาลองใหม่อีกครั้ง', 'error'));
     },
-    deleteCase(id) {
+      deleteCase(id) {
+      const c = App.state.cases.find(x => x.id === id);
+      if (!canManageCase(c)) {
+        App.showToast('ลบคดีได้เฉพาะผู้ที่บันทึกเหตุนี้เท่านั้น', 'error');
+        return;
+      }
       if (confirmDeleteId !== id) {
         confirmDeleteId = id;
         const btn = document.getElementById('btn-del-case');
