@@ -127,11 +127,33 @@ function stripRank(str) {
     };
   }
 
-const forms = {
+  // ===== รายการหัวข้อบันทึกเหตุอื่นๆ ในปุ่มเมนู ☰ (เพิ่มหัวข้อใหม่ในอนาคตได้ที่นี่) =====
+  const EXTRA_FOLDERS = [
+    {
+      id: 'เหตุอื่นๆ',
+      label: 'เหตุอื่นๆ ทั่วไป',
+      icon: '📌',
+      desc: 'บันทึกเหตุทั่วไปที่ไม่อยู่ในแฟ้ม 111 / 231 / อนาจาร',
+      quickTypes: ['บุคคลสูญหาย', 'เหตุทะเลาะวิวาท', 'เหตุเดือดร้อนรำคาญ', 'พบวัตถุต้องสงสัย']
+    }
+    // วิธีเพิ่มหัวข้อใหม่: ก๊อปปี้ชุดนี้ไปวางต่อท้ายแล้วเอา // ออก
+    // ,{
+    //   id: 'ยาเสพติด',
+    //   label: 'เหตุ ยาเสพติด',
+    //   icon: '💊',
+    //   desc: 'แจ้งเบาะแสหรือเหตุเกี่ยวกับยาเสพติด',
+    //   quickTypes: ['ครอบครองยาเสพติด', 'จำหน่ายยาเสพติด', 'เสพยาเสพติด']
+    // }
+  ];
+
+  const forms = {
     '111': createEmptyForm('111'),
     '231': createEmptyForm('231'),
     'อนาจาร': createEmptyForm('อนาจาร')
   };
+  EXTRA_FOLDERS.forEach(item => {
+    if (!forms[item.id]) forms[item.id] = createEmptyForm(item.id);
+  });
 
   function renderAddressFields(prefix, obj) {
     const fields = [
@@ -192,13 +214,14 @@ function buildLinePreview(folder) {
     }
 
    if (folder !== '231') {
-      if (folder === 'อนาจาร') {
+          if (folder === 'อนาจาร') {
         const validInj = f.injuries.map(s => s.trim()).filter(Boolean);
         lines.push(`🩹 ได้รับบาดเจ็บ/เสียหาย :`);
         if (validInj.length) validInj.forEach((it, i) => lines.push(`   ${i + 1}. ${it}`));
         else lines.push('   -');
-  } else {
+      } else if (folder === '111') {
         const isOnlyDamaged = String(f.type || '').trim() === 'ทำให้เสียทรัพย์';
+
         if (!isOnlyDamaged) {
           const validItems = f.items.map(s => s.trim()).filter(Boolean);
           lines.push(`📦 ทรัพย์สินที่สูญหาย :`);
@@ -265,19 +288,23 @@ function render() {
     const container = document.getElementById('tab-incident');
     const folder = App.state.activeFolder;
     const f = forms[folder];
-   const is111 = folder === '111';
+      const is111 = folder === '111';
     const is231 = folder === '231';
     const isAnajan = folder === 'อนาจาร';
+    const extraMeta = EXTRA_FOLDERS.find(x => x.id === folder) || null;
+    const isExtra = !!extraMeta;
     const isAndroid = /Android/i.test(navigator.userAgent);
-    const accent = is111 ? 'accent-gold' : is231 ? 'accent-red' : 'accent-green';
-    const folderBodyClass = is111 ? 'folder-body-111' : is231 ? 'folder-body-231' : 'folder-body-anajan';
+    const accent = is111 ? 'accent-gold' : is231 ? 'accent-red' : isAnajan ? 'accent-green' : 'accent-indigo';
+    const folderBodyClass = is111 ? 'folder-body-111' : is231 ? 'folder-body-231' : isAnajan ? 'folder-body-anajan' : 'folder-body-extra';
 
     const quickTypes = is111
       ? ['ลักทรัพย์', 'ชิงทรัพย์', 'วิ่งราวทรัพย์', 'ปล้นทรัพย์', 'ทำให้เสียทรัพย์']
       : is231
         ? ['ด้วยอาวุธมีด', 'ด้วยอาวุธปืน', 'ด้วยของแข็ง']
-        : ['กระทำอนาจาร', 'อนาจารในที่สาธารณะ', 'ลวนลาม', 'คุกคามทางเพศ'];
-  const typeParts = String(f.type || '').split(',').map(s => s.trim()).filter(Boolean);
+        : isAnajan
+          ? ['กระทำอนาจาร', 'อนาจารในที่สาธารณะ', 'ลวนลาม', 'คุกคามทางเพศ']
+          : (extraMeta?.quickTypes || []);
+    const typeParts = String(f.type || '').split(',').map(s => s.trim()).filter(Boolean);
     const hasDamagedType = is111 && String(f.type || '').includes('ทำให้เสียทรัพย์');
     const isOnlyDamagedType = is111 && String(f.type || '').trim() === 'ทำให้เสียทรัพย์';
 
@@ -285,14 +312,31 @@ function render() {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- คอลัมน์ซ้าย: ฟอร์มบันทึก -->
         <div class="lg:col-span-7 min-w-0">
-     <!-- หัวแฟ้ม 111 / 231 / อนาจาร -->
-          <div class="grid grid-cols-3 gap-1.5">
-            <button onclick="App.incident.switchFolder('111')" class="folder-tab flex items-center justify-center gap-1 whitespace-nowrap ${is111 ? 'active-111' : ''}"><span class="text-[1.05rem] leading-none">🪎</span><span>เหตุ 111</span></button>
-            <button onclick="App.incident.switchFolder('231')" class="folder-tab flex items-center justify-center gap-1 whitespace-nowrap ${is231 ? 'active-231' : ''}"><span class="text-[1.05rem] leading-none">⚔️</span><span>เหตุ 231</span></button>
-            <button onclick="App.incident.switchFolder('อนาจาร')" class="folder-tab flex items-center justify-center gap-1 whitespace-nowrap ${isAnajan ? 'active-anajan' : ''}"><span class="text-[1.05rem] leading-none">🙅‍♀️</span><span>เหตุ อนาจาร</span></button>
+          <!-- หัวแฟ้ม 111 / 231 / อนาจาร + ปุ่มเมนู ☰ -->
+          <div class="flex items-stretch gap-1">
+            <button onclick="App.incident.switchFolder('111')" class="folder-tab flex-1 min-w-0 flex items-center justify-center gap-1 whitespace-nowrap text-xs sm:text-[13px] ${is111 ? 'active-111' : ''}"><span class="text-sm sm:text-[1.05rem] leading-none">🪎</span><span class="truncate">เหตุ 111</span></button>
+            <button onclick="App.incident.switchFolder('231')" class="folder-tab flex-1 min-w-0 flex items-center justify-center gap-1 whitespace-nowrap text-xs sm:text-[13px] ${is231 ? 'active-231' : ''}"><span class="text-sm sm:text-[1.05rem] leading-none">⚔️</span><span class="truncate">เหตุ 231</span></button>
+            <button onclick="App.incident.switchFolder('อนาจาร')" class="folder-tab flex-1 min-w-0 flex items-center justify-center gap-1 whitespace-nowrap text-xs sm:text-[13px] ${isAnajan ? 'active-anajan' : ''}"><span class="text-sm sm:text-[1.05rem] leading-none">🙅‍♀️</span><span class="truncate">เหตุ อนาจาร</span></button>
+            <button type="button" onclick="App.incident.openExtraMenu()" title="เมนูบันทึกเหตุอื่นๆ" aria-label="เมนูบันทึกเหตุอื่นๆ"
+              class="folder-tab !w-11 shrink-0 flex items-center justify-center text-base font-extrabold ${isExtra ? 'active-extra' : ''}">
+              ☰
+            </button>
           </div>
 
           <div class="p-3 sm:p-4 app-surface ${folderBodyClass} flex flex-col gap-3">
+            ${isExtra ? `
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-500/15 border border-indigo-500/35 text-xs">
+                <div class="flex items-center gap-1.5 font-bold text-indigo-300 min-w-0">
+                  <span class="text-base leading-none">${extraMeta.icon || '📌'}</span>
+                  <span class="truncate">กำลังบันทึก: ${App.escapeHtml(extraMeta.label)}</span>
+                </div>
+                <button type="button" onclick="App.incident.openExtraMenu()"
+                  class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 font-bold whitespace-nowrap shrink-0 transition">
+                  เปลี่ยนหัวข้อ ▾
+                </button>
+              </div>
+            ` : ''}
+
         <!-- 1. ประเภทเหตุ -->
             <div class="tone-dark ${accent}">
               <div class="flex items-center justify-between gap-2 mb-2">
@@ -459,7 +503,7 @@ function render() {
                     </div>
                   `).join('')}
                 </div>
-            ` : `
+                      ` : is111 ? `
                 <div class="tone-light ${accent} space-y-2">
                   <div id="lost-items-box" class="space-y-2 ${isOnlyDamagedType ? 'hidden' : ''}">
                     <div class="flex items-center justify-between gap-2">
@@ -489,9 +533,10 @@ function render() {
                     `).join('')}
                   </div>
                 </div>
-              `}
+              ` : ''}
 
       <!-- 7 (111). พฤติการณ์ -->
+
               <div class="tone-dark ${accent}">
                 <label class="block font-bold text-sm mb-2">🚷 พฤติการณ์</label>
                 <textarea rows="7" class="field-input" placeholder="รายละเอียดพฤติการณ์..." oninput="App.incident.updateField('details', this.value)">${App.escapeHtml(f.details)}</textarea>
@@ -623,7 +668,7 @@ function render() {
           <div class="app-surface border app-border rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
             <div class="font-bold text-sm">💬 พรีวิวข้อความรายงาน LINE</div>
-              <span class="text-[11px] px-2 py-0.5 rounded-full ${is111 ? 'bg-amber-500/20 text-amber-400' : is231 ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}">แฟ้มเหตุ ${folder}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full ${is111 ? 'bg-amber-500/20 text-amber-400' : is231 ? 'bg-red-500/20 text-red-400' : isAnajan ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-indigo-300'}">${isExtra ? App.escapeHtml(extraMeta.label) : `แฟ้มเหตุ ${folder}`}</span>
             </div>
             <div id="line-preview-text" class="preview-box rounded-xl p-3 min-h-[220px]">${App.escapeHtml(buildLinePreview(folder))}</div>
 
@@ -757,14 +802,58 @@ let lastSavedNote = null;
     }
   }
 
+   function openExtraMenu() {
+    const active = App.state.activeFolder;
+    const html = `
+      <div class="space-y-2.5 text-sm">
+        <p class="text-xs app-muted">เลือกหัวข้อบันทึกเหตุอื่นๆ ที่ต้องการใช้งาน:</p>
+        <div class="space-y-2">
+          ${EXTRA_FOLDERS.map(item => {
+            const isAct = active === item.id;
+            return `
+              <button type="button" onclick="App.incident.selectExtraFolder('${App.escapeHtml(item.id)}')"
+                class="w-full text-left p-3 rounded-xl border transition active:scale-[0.99] flex items-center justify-between gap-3 ${isAct
+                  ? 'border-indigo-400 bg-indigo-500/20'
+                  : 'app-border hover:border-indigo-400/60 bg-black/15'}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-xl shrink-0">
+                    ${item.icon || '📌'}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm truncate">${App.escapeHtml(item.label)}</div>
+                    ${item.desc ? `<div class="text-[11px] app-muted truncate">${App.escapeHtml(item.desc)}</div>` : ''}
+                  </div>
+                </div>
+                <span class="text-xs font-bold shrink-0 ${isAct ? 'text-indigo-300' : 'app-muted'}">
+                  ${isAct ? '✓ เลือกอยู่' : 'เลือก ➔'}
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    App.openModal('☰ เมนูบันทึกเหตุอื่นๆ', html);
+  }
+
+  function selectExtraFolder(folderId) {
+    if (!forms[folderId]) forms[folderId] = createEmptyForm(folderId);
+    App.state.activeFolder = folderId;
+    App.closeModal();
+    render();
+  }
+
   return {
     shareToNotes,
     copySavedNote,
+    openExtraMenu,
+    selectExtraFolder,
     render,
     switchFolder(folder) {
       App.state.activeFolder = folder;
       render();
     },
+
 updateField(key, val) {
       forms[App.state.activeFolder][key] = val;
       if (key === 'type' && App.state.activeFolder === '111') {
