@@ -397,6 +397,18 @@ function render() {
               </div>
             ` : ''}
 
+                        <!-- 0. ปุ่มสแกนภาพบันทึกประจำวัน (AI อ่านและกรอกฟอร์มอัตโนมัติ) -->
+            <div class="p-2.5 rounded-xl border border-sky-500/40 bg-sky-500/10 flex items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="font-bold text-xs sm:text-sm text-sky-400 truncate">🤖 อ่านภาพบันทึกประจำวันอัตโนมัติ</div>
+                <div class="text-[11px] app-muted truncate">ถ่ายหรือเลือกภาพบันทึกประจำวันเพื่อกรอกข้อมูลลงช่อง</div>
+              </div>
+              <label class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition flex items-center gap-1.5 ${isScanningLog ? 'bg-slate-600 text-slate-300 cursor-wait pointer-events-none' : 'bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer active:scale-95'}">
+                <span>${isScanningLog ? '⏳ กำลังอ่านภาพ...' : '📷 เลือกภาพ'}</span>
+                <input type="file" accept="image/*" class="hidden" ${isScanningLog ? 'disabled' : ''} onchange="App.incident.scanDailyLog(this)" />
+              </label>
+            </div>
+
                 <!-- 1. ประเภทเหตุ -->
             <div class="tone-dark ${accent}">
               <div class="flex items-center justify-between gap-2 mb-2">
@@ -1008,7 +1020,164 @@ let lastSavedNote = null;
     render();
   }
 
+   let isScanningLog = false;
+
+  // คงความคมชัดระดับ 1800px / 0.88 เพื่อไม่ให้สระและวรรณยุกต์ภาษาไทยแตกหรือเพี้ยน
+  function prepareLogImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์ภาพได้'));
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
+        img.onload = () => {
+          const maxSide = 1800;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          resolve({
+            mimeType: 'image/jpeg',
+            base64: dataUrl.split(',')[1]
+          });
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // เทียบชื่อ พงส. ที่ AI อ่านได้กับรายชื่อจริงของโรงพักเพื่อลดตัวสะกดผิด
+  function matchOfficialInvestigator(rawName) {
+    const clean = stripRank(rawName);
+    if (!clean) return String(rawName || '').trim();
+    const first = clean.split(' ')[0];
+    const hit = INVESTIGATORS.find(n => stripRank(n) === clean)
+      || INVESTIGATORS.find(n => first && stripRank(n).split(' ')[0] === first);
+    return hit || String(rawName || '').trim();
+  }
+
+  function formatPhoneStr(raw) {
+    const digits = String(raw || '').replace(/\D/g, '').slice(0, 10);
+    return digits.length > 3 ? `${digits.slice(0, 3)}-${digits.slice(3)}` : digits;
+  }
+
+  function mergeAddr(target, src) {
+    if (!src || typeof src !== 'object') return;
+    ['house', 'soi', 'road', 'moo', 'tambon', 'amphoe', 'province'].forEach(k => {
+      const val = String(src[k] || '').trim();
+      if (val) target[k] = val;
+    });
+  }
+
+  async function scanDailyLog(inputEl) {
+    const file = inputEl?.files?.[0];
+    if (!file || isScanningLog) return;
+    inputEl.value = '';
+
+    isScanningLog = true;
+    render();
+    App.showToast('กำลังส่งภาพให้ AI อ่านบันทึกประจำวัน...', 'info');
+
+    try {
+      const { base64, mimeType } = await prepareLogImage(file);
+      const folder = App.state.activeFolder;
+      const res = await fetch(App.API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'parseDailyLog',
+          folder,
+          mimeType,
+          imageBase64: base64
+        })
+      });
+      const json = await res.json();
+      if (!json.ok || !json.data) {
+        throw new Error(json.error || 'อ่านภาพไม่สำเร็จ');
+      }
+
+      const d = json.data;
+      const f = forms[folder];
+
+      if (d.type) f.type = String(d.type).trim();
+      if (d.incidentDate) f.incidentDate = String(d.incidentDate).trim();
+      if (d.incidentTime) f.incidentTime = String(d.incidentTime).trim();
+      if (d.incidentEndDate || d.incidentEndTime) {
+        f.isContinuousTime = true;
+        if (d.incidentEndDate) f.incidentEndDate = String(d.incidentEndDate).trim();
+        if (d.incidentEndTime) f.incidentEndTime = String(d.incidentEndTime).trim();
+      }
+      if (d.reportDate) f.reportDate = String(d.reportDate).trim();
+      if (d.reportTime) f.reportTime = String(d.reportTime).trim();
+
+      mergeAddr(f.location, d.location);
+      if (d.investigator) f.investigator = matchOfficialInvestigator(d.investigator);
+
+      if (d.victim && typeof d.victim === 'object') {
+        if (d.victim.name) f.victim.name = String(d.victim.name).trim();
+        if (d.victim.age) f.victim.age = String(d.victim.age).replace(/\D/g, '');
+        if (d.victim.phone) f.victim.phone = formatPhoneStr(d.victim.phone);
+        mergeAddr(f.victim.address, d.victim.address);
+      }
+
+      if (Array.isArray(d.items) && d.items.filter(Boolean).length) {
+        f.items = d.items.map(x => String(x).trim()).filter(Boolean);
+        if (folder === 'บุกรุก') f.lostItemStatus = 'มีทรัพย์สินสูญหาย';
+      }
+      if (Array.isArray(d.damagedItems) && d.damagedItems.filter(Boolean).length) {
+        f.damagedItems = d.damagedItems.map(x => String(x).trim()).filter(Boolean);
+      }
+      if (Array.isArray(d.injuries) && d.injuries.filter(Boolean).length) {
+        f.injuries = d.injuries.map(x => String(x).trim()).filter(Boolean);
+        if (folder === 'พบศพ') f.woundStatus = 'พบบาดแผล';
+      }
+      if (d.details) f.details = String(d.details).trim();
+
+      if (Array.isArray(d.suspects)) {
+        const cleanSus = d.suspects
+          .filter(s => s && (s.name || s.age || s.weapon || s.vehicle))
+          .map(s => ({
+            name: String(s.name || '').trim(),
+            age: String(s.age || '').trim(),
+            weapon: String(s.weapon || '').trim(),
+            vehicle: String(s.vehicle || '').trim()
+          }));
+        if (cleanSus.length) {
+          f.suspects = cleanSus;
+          f.unknownSuspect = false;
+        }
+      }
+
+      if (Array.isArray(d.witnesses)) {
+        const cleanWit = d.witnesses
+          .filter(w => w && (w.name || w.contact))
+          .map(w => ({
+            name: String(w.name || '').trim(),
+            age: String(w.age || '').trim(),
+            contact: String(w.contact || '').trim()
+          }));
+        if (cleanWit.length) f.witnesses = cleanWit;
+      }
+
+      if (d.cctv === 'มีกล้อง' || d.cctv === 'ไม่มีกล้อง') f.cctv = d.cctv;
+      if (d.cctvNote) f.cctvNote = String(d.cctvNote).trim();
+
+      f.isSaved = false;
+      App.showToast('อ่านภาพและกรอกข้อมูลแล้ว กรุณาตรวจทานก่อนบันทึก');
+    } catch (err) {
+      console.error(err);
+      App.showToast('อ่านภาพไม่สำเร็จ: ' + (err.message || 'กรุณาลองใหม่'), 'error');
+    } finally {
+      isScanningLog = false;
+      render();
+    }
+  }
+
   return {
+    scanDailyLog,
     shareToNotes,
     copySavedNote,
     openExtraMenu,
