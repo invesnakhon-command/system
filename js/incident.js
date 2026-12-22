@@ -150,19 +150,19 @@ function stripRank(str) {
       desc: 'บันทึกเหตุบุกรุกเคหสถาน / พื้นที่ส่วนบุคคล',
       quickTypes: ['บุกรุกเคหสถาน', 'บุกรุกในเวลากลางคืน', 'บุกรุกและทำให้เสียทรัพย์']
     },
-    {
-      id: 'คนหาย',
-      label: 'เหตุคนหาย',
-      icon: '🚶‍♂️',
-      desc: 'บันทึกเหตุคนหาย / พลัดหลง / ขาดการติดต่อ',
-      quickTypes: ['พลัดหลง', 'หนีออกจากบ้าน', 'ขาดการติดต่อ', 'ผู้สูงอายุ/ผู้ป่วยหลงทาง', 'ถูกชักชวน/ล่อลวง']
+       {
+      id: 'อนาจาร',
+      label: 'เหตุอนาจาร',
+      icon: '🙅‍♀️',
+      desc: 'บันทึกเหตุกระทำอนาจาร / ลวนลาม / คุกคามทางเพศ',
+      quickTypes: ['กระทำอนาจาร', 'อนาจารในที่สาธารณะ', 'ลวนลาม', 'คุกคามทางเพศ']
     },
     {
       id: 'เหตุอื่นๆ',
       label: 'เหตุอื่นๆ ทั่วไป',
       icon: '📌',
-      desc: 'บันทึกเหตุทั่วไปที่ไม่อยู่ในแฟ้ม 111 / 231 / อนาจาร',
-      quickTypes: ['บุคคลสูญหาย', 'เหตุทะเลาะวิวาท', 'เหตุเดือดร้อนรำคาญ', 'พบวัตถุต้องสงสัย']
+      desc: 'บันทึกเหตุทั่วไปที่ไม่อยู่ในแฟ้ม 111 / 231 / คนหาย',
+      quickTypes: ['เหตุทะเลาะวิวาท', 'เหตุเดือดร้อนรำคาญ', 'พบวัตถุต้องสงสัย']
     }
 
     // วิธีเพิ่มหัวข้อใหม่: ก๊อปปี้ชุดนี้ไปวางต่อท้ายแล้วเอา // ออก
@@ -178,7 +178,7 @@ function stripRank(str) {
   const forms = {
     '111': createEmptyForm('111'),
     '231': createEmptyForm('231'),
-    'อนาจาร': createEmptyForm('อนาจาร')
+    'คนหาย': createEmptyForm('คนหาย')
   };
   EXTRA_FOLDERS.forEach(item => {
     if (!forms[item.id]) forms[item.id] = createEmptyForm(item.id);
@@ -376,15 +376,15 @@ function render() {
     const extraMeta = EXTRA_FOLDERS.find(x => x.id === folder) || null;
     const isExtra = !!extraMeta;
     const isAndroid = /Android/i.test(navigator.userAgent);
-    const accent = is111 ? 'accent-gold' : is231 ? 'accent-red' : isAnajan ? 'accent-green' : 'accent-indigo';
-    const folderBodyClass = is111 ? 'folder-body-111' : is231 ? 'folder-body-231' : isAnajan ? 'folder-body-anajan' : 'folder-body-extra';
+        const accent = is111 ? 'accent-gold' : is231 ? 'accent-red' : isMissingPerson ? 'accent-green' : 'accent-indigo';
+    const folderBodyClass = is111 ? 'folder-body-111' : is231 ? 'folder-body-231' : isMissingPerson ? 'folder-body-anajan' : 'folder-body-extra';
 
     const quickTypes = is111
       ? ['ลักทรัพย์', 'ชิงทรัพย์', 'วิ่งราวทรัพย์', 'ปล้นทรัพย์', 'ทำให้เสียทรัพย์']
       : is231
         ? ['ด้วยอาวุธมีด', 'ด้วยอาวุธปืน', 'ด้วยของแข็ง']
-        : isAnajan
-          ? ['กระทำอนาจาร', 'อนาจารในที่สาธารณะ', 'ลวนลาม', 'คุกคามทางเพศ']
+        : isMissingPerson
+          ? ['พลัดหลง', 'หนีออกจากบ้าน', 'ขาดการติดต่อ', 'ผู้สูงอายุ/ผู้ป่วยหลงทาง', 'ถูกชักชวน/ล่อลวง']
           : (extraMeta?.quickTypes || []);
     const typeParts = String(f.type || '').split(',').map(s => s.trim()).filter(Boolean);
     const hasDamagedType = is111 && String(f.type || '').includes('ทำให้เสียทรัพย์');
@@ -394,11 +394,11 @@ function render() {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- คอลัมน์ซ้าย: ฟอร์มบันทึก -->
         <div class="lg:col-span-7 min-w-0">
-          <!-- หัวแฟ้ม 111 / 231 / อนาจาร + ปุ่มเมนู ☰ -->
+                   <!-- หัวแฟ้ม 111 / 231 / คนหาย + ปุ่มเมนู ☰ -->
           <div class="flex items-stretch gap-1">
             <button onclick="App.incident.switchFolder('111')" class="folder-tab flex-1 min-w-0 flex items-center justify-center gap-1 whitespace-nowrap text-xs sm:text-[13px] ${is111 ? 'active-111' : ''}"><span class="text-sm sm:text-[1.05rem] leading-none">🪎</span><span class="truncate">เหตุ 111</span></button>
             <button onclick="App.incident.switchFolder('231')" class="folder-tab flex-1 min-w-0 flex items-center justify-center gap-1 whitespace-nowrap text-xs sm:text-[13px] ${is231 ? 'active-231' : ''}"><span class="text-sm sm:text-[1.05rem] leading-none">⚔️</span><span class="truncate">เหตุ 231</span></button>
-            <button onclick="App.incident.switchFolder('อนาจาร')" class="folder-tab flex-1 min-w-0 flex items-center justify-center gap-1 whitespace-nowrap text-xs sm:text-[13px] ${isAnajan ? 'active-anajan' : ''}"><span class="text-sm sm:text-[1.05rem] leading-none">🙅‍♀️</span><span class="truncate">เหตุ อนาจาร</span></button>
+            <button onclick="App.incident.switchFolder('คนหาย')" class="folder-tab flex-1 min-w-0 flex items-center justify-center gap-1 whitespace-nowrap text-xs sm:text-[13px] ${isMissingPerson ? 'active-anajan' : ''}"><span class="text-sm sm:text-[1.05rem] leading-none">🚶‍♂️</span><span class="truncate">เหตุ คนหาย</span></button>
             <button type="button" onclick="App.incident.openExtraMenu()" title="เมนูบันทึกเหตุอื่นๆ" aria-label="เมนูบันทึกเหตุอื่นๆ"
               class="folder-tab !w-11 shrink-0 flex items-center justify-center text-base font-extrabold ${isExtra ? 'active-extra' : ''}">
               ☰
@@ -451,10 +451,10 @@ function render() {
                   const isActive = is111 ? typeParts.includes(t) : f.type === t;
                   const label = is111 && t === 'ทำให้เสียทรัพย์' && isActive ? `✓ ${t}` : t;
                   return `
-                  <button type="button" onclick="App.incident.setType('${t}')"
+                                  <button type="button" onclick="App.incident.setType('${t}')"
                     class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${isActive
-                      ? (is231 ? 'bg-red-500 text-white border-red-500' : isAnajan ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-amber-500 text-slate-950 border-amber-500')
-                      : (is231 ? 'border-red-500/40 text-red-400 hover:bg-red-500/15' : isAnajan ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15')}">${label}</button>
+                      ? (is231 ? 'bg-red-500 text-white border-red-500' : isMissingPerson ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'bg-amber-500 text-slate-950 border-amber-500')
+                      : (is231 ? 'border-red-500/40 text-red-400 hover:bg-red-500/15' : isMissingPerson ? 'border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/15' : 'border-amber-500/40 text-amber-400 hover:bg-amber-500/15')}">${label}</button>
                 `;
                 }).join('')}
               </div>
@@ -544,8 +544,8 @@ function render() {
             <div class="pt-1 border-t app-border">
               <div class="flex items-center justify-between gap-2 mb-1.5">
                   <div class="font-bold text-sm">🏠 ที่อยู่</div>
-                  <button type="button" onclick="App.incident.copyLocationToVictim()"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap shrink-0 transition active:scale-95 ${is231 ? 'bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30' : isAnajan ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/40 hover:bg-amber-500/30'}">
+                                  <button type="button" onclick="App.incident.copyLocationToVictim()"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap shrink-0 transition active:scale-95 ${is231 ? 'bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30' : isMissingPerson ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/40 hover:bg-amber-500/30'}">
                     ที่อยู่เดียวกับที่เกิดเหตุ
                   </button>
                 </div>
@@ -902,7 +902,7 @@ function render() {
           <div class="app-surface border app-border rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
             <div class="font-bold text-sm">💬 พรีวิวข้อความรายงาน LINE</div>
-              <span class="text-[11px] px-2 py-0.5 rounded-full ${is111 ? 'bg-amber-500/20 text-amber-400' : is231 ? 'bg-red-500/20 text-red-400' : isAnajan ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-indigo-300'}">${isExtra ? App.escapeHtml(extraMeta.label) : `แฟ้มเหตุ ${folder}`}</span>
+                         <span class="text-[11px] px-2 py-0.5 rounded-full ${is111 ? 'bg-amber-500/20 text-amber-400' : is231 ? 'bg-red-500/20 text-red-400' : isMissingPerson ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-indigo-300'}">${isExtra ? App.escapeHtml(extraMeta.label) : `แฟ้มเหตุ ${folder}`}</span>
             </div>
             <div id="line-preview-text" class="preview-box rounded-xl p-3 min-h-[220px]">${App.escapeHtml(buildLinePreview(folder))}</div>
 
