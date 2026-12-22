@@ -262,7 +262,7 @@ function buildLinePreview(folder) {
       return lines.join('\n');
     }
 
-        lines.push(`🧑 ${is241Like ? 'ผู้เสียชีวิต' : isMissingPerson ? 'คนหาย' : 'ผู้เสียหาย'} : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
+           lines.push(`🧑 ${is241Like ? 'ผู้เสียชีวิต' : isMissingPerson ? 'ผู้สูญหาย' : 'ผู้เสียหาย'} : ${f.victim.name || '-'}${f.victim.age ? ` อายุ ${f.victim.age} ปี` : ''}${victimAddr !== '-' ? ` ที่อยู่ ${victimAddr}` : ''}`);
     if (f.victim.phone && f.victim.phone.trim()) {
       lines.push(`📞 โทร : ${f.victim.phone.trim()}`);
     }
@@ -527,15 +527,14 @@ function render() {
               <div id="detective-suggestions" class="flex flex-wrap gap-1.5 mt-2 hidden"></div>
             </div>
 
-            <!-- 5. ผู้เสียหาย / ผู้เสียชีวิต / คนหาย -->
+            <!-- 5. ผู้เสียหาย / ผู้เสียชีวิต / ผู้สูญหาย -->
             <div class="tone-dark ${accent} space-y-2.5">
-              <div class="font-bold text-sm">🧑 ${is241Like ? 'ผู้เสียชีวิต' : isMissingPerson ? 'คนหาย' : 'ผู้เสียหาย'}</div>
+              <div class="font-bold text-sm">🧑 ${is241Like ? 'ผู้เสียชีวิต' : isMissingPerson ? 'ผู้สูญหาย' : 'ผู้เสียหาย'}</div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] app-muted mb-1">ชื่อ - สกุล</label>
-                  <input type="text" class="field-input" value="${App.escapeHtml(f.victim.name)}" placeholder="ชื่อ-สกุล ${is241Like ? 'ผู้เสียชีวิต' : isMissingPerson ? 'คนหาย' : 'ผู้เสียหาย'}" oninput="App.incident.updateVictim('name', this.value)" />
+                  <input type="text" class="field-input" value="${App.escapeHtml(f.victim.name)}" placeholder="ชื่อ-สกุล ${is241Like ? 'ผู้เสียชีวิต' : isMissingPerson ? 'ผู้สูญหาย' : 'ผู้เสียหาย'}" oninput="App.incident.updateVictim('name', this.value)" />
                 </div>
-
                 <div>
                   <label class="block text-[11px] app-muted mb-1">อายุ (ปี)</label>
                   <input type="number" class="field-input" value="${App.escapeHtml(f.victim.age)}" placeholder="อายุ" oninput="App.incident.updateVictim('age', this.value)" />
