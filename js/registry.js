@@ -324,9 +324,9 @@ function getSquadFromReport(reportDate, reportTime) {
         lines.push(`🗣️พยาน ${wit}`);
       }
 
-      lines.push(`▶️กล้องวงจรปิด ${cctvLabel}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
+           lines.push(`▶️กล้องวงจรปิด ${cctvLabel}${c.cctvNote ? ` (${c.cctvNote})` : ''}`);
 
-           if (!is231Like) {
+      if (!is231Like) {
         if (!isMissingPerson) {
           const validSus = (c.suspects || []).filter(s => (s.name || '').trim() || (s.age || '').trim() || (s.vehicle || '').trim());
           if (validSus.length) {
@@ -335,13 +335,6 @@ function getSquadFromReport(reportDate, reportTime) {
               .join(', ');
             lines.push(`👤ผู้ก่อเหตุ/ผู้ต้องสงสัย ${sus}`);
           }
-        }
-      } else {
-        if (validSus.length) {
-          const sus = validSus
-            .map(s => `${(s.name || '').trim() || 'ไม่ทราบชื่อ'}${(s.age || '').trim() ? ` (${s.age.trim()} ปี)` : ''}${(s.vehicle || '').trim() ? ` ยานพาหนะ: ${s.vehicle.trim()}` : ''}`)
-            .join(', ');
-          lines.push(`👤ผู้ก่อเหตุ/ผู้ต้องสงสัย ${sus}`);
         }
       } else {
         if (c.unknownSuspect) {
